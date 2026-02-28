@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clinic Visit Log</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --primary:#2563eb;--primary-dark:#1d4ed8;--primary-light:#eff6ff;--primary-mid:#dbeafe;
+  --green:#16a34a;--green-light:#f0fdf4;
+  --amber:#d97706;--amber-light:#fffbeb;
+  --red:#dc2626;--red-light:#fef2f2;
+  --teal:#0d9488;--teal-light:#f0fdfa;
+  --bg:#f8fafc;--surface:#ffffff;
+  --border:#e2e8f0;--border-soft:#f1f5f9;
+  --text:#0f172a;--text-2:#475569;--text-3:#94a3b8;
+  --r:10px;
+  --shadow:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.04);
+  --shadow-md:0 4px 16px rgba(0,0,0,.10),0 2px 6px rgba(0,0,0,.06);
+}
+body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px}
+
+/* ── Topbar ── */
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 24px;height:54px;position:sticky;top:0;z-index:200;box-shadow:var(--shadow)}
+.brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:15px;color:var(--text);text-decoration:none}
+.brand-dot{width:8px;height:8px;border-radius:50%;background:var(--primary);flex-shrink:0}
+.brand span{color:var(--primary)}
+.nav{display:flex;gap:2px}
+.navbtn{font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;font-weight:600;border:none;background:none;cursor:pointer;padding:6px 14px;border-radius:6px;color:var(--text-2);transition:all .15s;text-decoration:none;display:inline-flex;align-items:center}
+.navbtn:hover{color:var(--text);background:var(--border-soft)}
+.navbtn.active{color:var(--primary);background:var(--primary-light)}
+
+/* ── Page header ── */
+.page-header{background:var(--surface);border-bottom:1px solid var(--border);padding:20px 24px}
+.ph-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.ph-title{font-size:1.35rem;font-weight:800;color:var(--text);letter-spacing:-.4px}
+.ph-sub{font-size:13px;color:var(--text-2);margin-top:3px}
+.clock-pill{background:var(--primary-light);border:1px solid var(--primary-mid);border-radius:8px;padding:8px 14px;text-align:right;flex-shrink:0}
+.clock-time{font-family:'DM Mono',monospace;font-size:1.1rem;font-weight:500;color:var(--primary);line-height:1}
+.clock-date{font-size:11px;color:var(--text-2);margin-top:3px;font-weight:500}
+
+/* ── Stats ── */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:20px 24px;background:var(--bg);border-bottom:1px solid var(--border)}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px 18px;box-shadow:var(--shadow)}
+.stat-label{font-size:11px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.6px}
+.stat-val{font-size:1.75rem;font-weight:800;color:var(--text);letter-spacing:-1px;margin-top:4px;line-height:1}
+.stat-sub{font-size:11px;color:var(--text-3);margin-top:3px;font-weight:500}
+.stat.blue .stat-val{color:var(--primary)}
+.stat.green .stat-val{color:var(--green)}
+.stat.amber .stat-val{color:var(--amber)}
+.stat.red .stat-val{color:var(--red)}
+
+/* ── Scan strip ── */
+.scan-strip{background:var(--surface);border-bottom:1px solid var(--border);padding:16px 24px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.scan-btn{display:inline-flex;align-items:center;gap:10px;background:var(--primary);color:#fff;border:none;border-radius:var(--r);padding:11px 22px;font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(37,99,235,.30);transition:all .18s;flex-shrink:0}
+.scan-btn:hover{background:var(--primary-dark);transform:translateY(-1px)}
+.scan-hint{font-size:12.5px;color:var(--text-2)}
+
+/* ── Main/card ── */
+.main{padding:20px 24px 60px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow)}
+.card-head{padding:16px 18px 12px;border-bottom:1px solid var(--border-soft);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.card-title{font-size:14px;font-weight:700;color:var(--text)}
+.card-title-hint{font-size:11.5px;font-weight:500;color:var(--text-3);margin-left:6px}
+.card-actions{display:flex;gap:8px}
+.search-wrap{padding:12px 18px;border-bottom:1px solid var(--border-soft)}
+.search-wrap input{width:100%;padding:8px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;font-family:'Plus Jakarta Sans',sans-serif;color:var(--text);background:var(--bg);outline:none;transition:border-color .15s}
+.search-wrap input:focus{border-color:var(--primary);background:#fff}
+.search-wrap input::placeholder{color:var(--text-3)}
+
+/* ── Buttons ── */
+.btn{display:inline-flex;align-items:center;gap:5px;padding:7px 14px;border:none;border-radius:7px;font-family:'Plus Jakarta Sans',sans-serif;font-weight:600;font-size:12.5px;cursor:pointer;transition:all .15s;white-space:nowrap}
+.btn-primary{background:var(--primary);color:#fff}.btn-primary:hover{background:var(--primary-dark)}
+.btn-outline{background:#fff;color:var(--text-2);border:1.5px solid var(--border)}.btn-outline:hover{border-color:var(--primary);color:var(--primary);background:var(--primary-light)}
+.btn-danger{background:var(--red-light);color:var(--red);border:1px solid #fecaca}.btn-danger:hover{background:#fecaca}
+.btn-sm{padding:5px 10px;font-size:12px}
+
+/* ── Table ── */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead tr{background:var(--border-soft)}
+thead th{font-weight:700;color:var(--text-2);padding:10px 14px;text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.5px;white-space:nowrap;border-bottom:1px solid var(--border)}
+tbody tr{border-bottom:1px solid var(--border-soft);cursor:pointer;transition:background .12s}
+tbody tr:hover{background:var(--primary-light)}
+tbody tr:last-child{border-bottom:none}
+td{padding:10px 14px;vertical-align:middle;color:var(--text)}
+.has-record{background:var(--teal-light)!important}
+.has-record:hover{background:#ccfbf1!important}
+.last-logged{background:#dcfce7!important;box-shadow:inset 3px 0 0 var(--green)}
+.last-logged:hover{background:#bbf7d0!important}
+.pager{display:flex;align-items:center;justify-content:center;gap:10px;padding:14px;border-top:1px solid var(--border-soft)}
+.pg-info{font-size:12.5px;color:var(--text-2);font-weight:600}
+
+/* ── Badges ── */
+.badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.2px}
+.b-treated{background:#dcfce7;color:#15803d}
+.b-obs{background:#fef9c3;color:#854d0e}
+.b-referred{background:#fee2e2;color:#b91c1c}
+.b-pending{background:#f3e8ff;color:#6d28d9}
+.b-none{background:var(--border-soft);color:var(--text-3)}
+.rec-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--teal);margin-right:4px;vertical-align:middle}
+
+/* ── Overlay / Modal ── */
+.overlay{display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(4px);z-index:500;align-items:center;justify-content:center;padding:16px}
+.overlay.open{display:flex}
+.modal{background:#fff;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.18);animation:pop .22s cubic-bezier(.34,1.56,.64,1);width:100%}
+@keyframes pop{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}
+.modal-head{display:flex;align-items:flex-start;justify-content:space-between;padding:18px 20px 14px;border-bottom:1px solid var(--border)}
+.modal-head h3{font-size:15px;font-weight:800;color:var(--text)}
+.modal-head-sub{font-size:11.5px;color:var(--text-3);font-weight:500;margin-top:2px}
+.close-btn{width:28px;height:28px;border-radius:6px;border:none;background:var(--border-soft);color:var(--text-2);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;flex-shrink:0;line-height:1}
+.close-btn:hover{background:var(--red-light);color:var(--red)}
+.modal-body{padding:18px 20px}
+
+/* ── Scanner modal ── */
+.scan-modal{max-width:460px}
+
+/* Camera tabs */
+.scan-tabs{display:flex;gap:4px;background:var(--border-soft);padding:4px;border-radius:8px;margin-bottom:16px}
+.scan-tab{flex:1;padding:7px;border:none;border-radius:6px;font-family:'Plus Jakarta Sans',sans-serif;font-size:12.5px;font-weight:600;cursor:pointer;background:none;color:var(--text-2);transition:all .15s}
+.scan-tab.active{background:#fff;color:var(--primary);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+
+/* Live camera panel */
+.cam-wrap{position:relative;background:#0f172a;border-radius:10px;overflow:hidden;aspect-ratio:4/3}
+.cam-wrap video{width:100%;height:100%;object-fit:cover;display:block}
+.cam-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.finder-box{width:175px;height:175px;position:relative}
+.finder-box::before,.finder-box::after,.finder-corner::before,.finder-corner::after{content:'';position:absolute;width:22px;height:22px;border-color:#fff;border-style:solid}
+.finder-box::before{top:0;left:0;border-width:3px 0 0 3px;border-radius:3px 0 0 0}
+.finder-box::after{top:0;right:0;border-width:3px 3px 0 0;border-radius:0 3px 0 0}
+.finder-corner::before{bottom:0;left:0;border-width:0 0 3px 3px;border-radius:0 0 0 3px}
+.finder-corner::after{bottom:0;right:0;border-width:0 3px 3px 0;border-radius:0 0 3px 0}
+.scan-line{position:absolute;left:8px;right:8px;height:2px;background:rgba(37,99,235,.85);box-shadow:0 0 8px rgba(37,99,235,.7);animation:scanline 2s ease-in-out infinite;border-radius:1px;top:0}
+@keyframes scanline{0%{top:8px;opacity:0}10%{opacity:1}90%{opacity:1}100%{top:calc(100% - 8px);opacity:0}}
+.cam-idle{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fff;background:rgba(15,23,42,.92);text-align:center;padding:20px}
+.cam-idle svg{opacity:.3;width:52px;height:52px}
+.cam-idle p{font-size:13px;opacity:.5;max-width:180px;line-height:1.5}
+.cam-controls{display:flex;gap:8px;margin-top:10px}
+.cam-select{width:100%;padding:7px 10px;border:1.5px solid var(--border);border-radius:7px;font-size:12.5px;font-family:'Plus Jakarta Sans',sans-serif;background:#fff;color:var(--text);outline:none;margin-bottom:8px;cursor:pointer;display:none}
+.cam-select.show{display:block}
+
+/* Upload panel */
+.upload-zone{border:2px dashed var(--border);border-radius:10px;padding:28px 20px;text-align:center;cursor:pointer;transition:all .18s;background:var(--bg);position:relative}
+.upload-zone:hover{border-color:var(--primary);background:var(--primary-light)}
+.upload-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.upload-zone svg{opacity:.3;margin-bottom:8px}
+.upload-zone h4{font-size:13.5px;font-weight:700;margin-bottom:3px}
+.upload-zone p{font-size:12px;color:var(--text-2)}
+#previewWrap{display:none;margin-top:10px;border-radius:8px;overflow:hidden;border:1.5px solid var(--border);background:#000;max-height:180px}
+#previewWrap.show{display:block}
+#previewImg{width:100%;max-height:180px;object-fit:contain;display:block}
+
+/* Shared result */
+.scan-result{margin-top:10px;padding:12px 14px;border-radius:8px;display:none;font-size:13px;line-height:1.55}
+.scan-result.ok{display:block;background:var(--green-light);border:1.5px solid #bbf7d0;color:#15803d}
+.scan-result.err{display:block;background:var(--red-light);border:1.5px solid #fecaca;color:var(--red)}
+.scan-result.loading{display:block;background:var(--primary-light);border:1.5px solid var(--primary-mid);color:var(--primary)}
+.sr-name{font-size:15px;font-weight:800;margin-bottom:3px}
+.sr-meta{font-size:12px;opacity:.85}
+canvas{display:none}
+
+/* ── Visit edit modal ── */
+.visit-edit-modal{max-width:520px}
+.ve-student-card{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:20px;display:flex;align-items:center;gap:12px}
+.ve-avatar{width:44px;height:44px;border-radius:50%;background:var(--primary);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;color:#fff;flex-shrink:0}
+.ve-name{font-weight:800;font-size:15px;color:var(--text);line-height:1.2}
+.ve-meta{font-size:12px;color:var(--text-2);margin-top:2px}
+.ve-time{font-family:'DM Mono',monospace;font-size:11px;color:var(--text-3);margin-top:3px}
+.ve-label{font-size:11px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:9px;padding-bottom:6px;border-bottom:1px solid var(--border-soft)}
+.status-pills{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.sp-pill{border:2px solid var(--border);border-radius:9px;padding:10px 12px;cursor:pointer;transition:all .15s;background:#fff;text-align:left;display:flex;align-items:center;gap:8px;width:100%}
+.sp-pill:hover{transform:translateY(-1px);box-shadow:var(--shadow-md)}
+.sp-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;background:var(--text-3)}
+.sp-label{font-size:12.5px;font-weight:700;color:var(--text)}
+.sp-desc{font-size:10.5px;color:var(--text-3);margin-top:1px}
+.sp-pill.sel-treated{border-color:#16a34a!important;background:#dcfce7!important}
+.sp-pill.sel-treated .sp-dot{background:#16a34a!important}
+.sp-pill.sel-obs{border-color:#d97706!important;background:#fef9c3!important}
+.sp-pill.sel-obs .sp-dot{background:#d97706!important}
+.sp-pill.sel-referred{border-color:#dc2626!important;background:#fee2e2!important}
+.sp-pill.sel-referred .sp-dot{background:#dc2626!important}
+.sp-pill.sel-pending{border-color:#7c3aed!important;background:#f3e8ff!important}
+.sp-pill.sel-pending .sp-dot{background:#7c3aed!important}
+.sp-pill.sel-other{border-color:var(--primary)!important;background:var(--primary-light)!important}
+.sp-pill.sel-other .sp-dot{background:var(--primary)!important}
+.other-wrap{display:none;margin-bottom:14px}
+.other-wrap.show{display:block}
+.other-wrap input{width:100%;padding:8px 11px;border:1.5px solid var(--primary);border-radius:7px;font-size:13px;font-family:'Plus Jakarta Sans',sans-serif;color:var(--text);background:#fff;outline:none}
+.form-field{margin-bottom:14px}
+.form-field label{display:block;font-size:11px;font-weight:700;color:var(--text-2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px}
+.form-field input,.form-field select,.form-field textarea{width:100%;padding:8px 11px;border:1.5px solid var(--border);border-radius:7px;font-size:13px;font-family:'Plus Jakarta Sans',sans-serif;color:var(--text);background:#fff;outline:none;transition:border-color .15s}
+.form-field input:focus,.form-field select:focus,.form-field textarea:focus{border-color:var(--primary)}
+.form-field textarea{resize:vertical;min-height:72px}
+.symptoms-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px}
+.sym-check{display:flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer;padding:5px 8px;border:1.5px solid var(--border);border-radius:6px;transition:all .15s;user-select:none}
+.sym-check:hover{border-color:var(--primary);background:var(--primary-light)}
+.sym-check input{accent-color:var(--primary);flex-shrink:0;cursor:pointer}
+.sym-check.checked{border-color:var(--primary);background:var(--primary-light);color:var(--primary);font-weight:600}
+.vh-list{display:flex;flex-direction:column;gap:6px;max-height:200px;overflow-y:auto}
+.vh-item{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:9px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.vh-date{font-family:'DM Mono',monospace;font-size:11.5px;font-weight:600;color:var(--text-2)}
+.vh-time{font-size:11px;color:var(--text-3);margin-top:1px}
+.section-divider{font-size:11px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.5px;margin:14px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--border-soft)}
+.frow2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bmi-box{background:var(--primary-light);border:1px solid var(--primary-mid);border-radius:8px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.bmi-bv{font-size:1.5rem;font-weight:800;color:var(--primary);letter-spacing:-1px}
+.bmi-bc{font-size:12px;color:var(--text-2);font-weight:600;text-align:right}
+
+/* ── Toast ── */
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(60px);background:var(--text);color:#fff;padding:10px 20px;border-radius:30px;font-size:13px;font-weight:600;z-index:9999;opacity:0;pointer-events:none;transition:all .28s cubic-bezier(.34,1.56,.64,1);white-space:nowrap}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.ok{background:var(--green)}
+#toast.err{background:var(--red)}
+.spin{width:13px;height:13px;border-radius:50%;border:2px solid rgba(255,255,255,.25);border-top-color:#fff;animation:sp .6s linear infinite;display:inline-block;vertical-align:middle}
+.spin-dark{border-color:rgba(37,99,235,.2);border-top-color:var(--primary)}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+@media(max-width:720px){.stats-row{grid-template-columns:1fr 1fr}.ph-top{flex-direction:column}.scan-strip{flex-direction:column;align-items:stretch}.scan-btn{justify-content:center}}
+@media(max-width:480px){.topbar,.page-header,.stats-row,.scan-strip,.main{padding-left:14px;padding-right:14px}.status-pills,.frow2,.symptoms-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a href="index.html" class="brand"><div class="brand-dot"></div>Clinic<span>System</span></a>
+  <nav class="nav">
+    <a href="index.html" class="navbtn active">Visits</a>
+    <a href="students.html" class="navbtn">Students</a>
+    <a href="qr.html" class="navbtn">QR Generator</a>
+  </nav>
+</header>
+
+<div class="page-header">
+  <div class="ph-top">
+    <div>
+      <div class="ph-title">Clinic Visit Log</div>
+      <div class="ph-sub">QR scan logs the visit &mdash; click any row to edit status, add remarks &amp; view history</div>
+    </div>
+    <div class="clock-pill">
+      <div class="clock-time" id="clkTime">--:-- --</div>
+      <div class="clock-date" id="clkDate"></div>
+    </div>
+  </div>
+</div>
+
+<div class="stats-row">
+  <div class="stat blue"><div class="stat-label">Today</div><div class="stat-val" id="sTd">—</div><div class="stat-sub">visits today</div></div>
+  <div class="stat"><div class="stat-label">All Time</div><div class="stat-val" id="sTt">—</div><div class="stat-sub">total visits</div></div>
+  <div class="stat green"><div class="stat-label">Treated</div><div class="stat-val" id="sTr">—</div><div class="stat-sub">resolved</div></div>
+  <div class="stat amber"><div class="stat-label">Pending</div><div class="stat-val" id="sPd">—</div><div class="stat-sub">needs attention</div></div>
+</div>
+
+<div class="scan-strip">
+  <button class="scan-btn" onclick="openScanner()">
+    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+      <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+      <rect x="3" y="14" width="7" height="7" rx="1"/>
+      <path d="M14 14h2v2h-2zM18 14h3M14 18v3M18 18h3v3h-3z"/>
+    </svg>
+    Scan Student QR Code
+  </button>
+  <span class="scan-hint">Uses live camera &mdash; no popup needed on Firebase</span>
+</div>
+
+<div class="main">
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <span class="card-title">Clinic Visits</span>
+        <span class="card-title-hint">&mdash; teal rows have a patient record &middot; click row to edit</span>
+      </div>
+      <div class="card-actions">
+        <button class="btn btn-outline btn-sm" onclick="loadAll()">Refresh</button>
+        <button class="btn btn-outline btn-sm" onclick="exportCSV()">Export CSV</button>
+      </div>
+    </div>
+    <div class="search-wrap">
+      <input type="text" id="searchIn" placeholder="Search by name, grade, or section…" oninput="doSearch()">
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr>
+          <th>#</th><th>Name</th><th>Grade</th><th>Section</th>
+          <th>Date</th><th>Time</th><th>Status</th><th>Record</th>
+        </tr></thead>
+        <tbody id="tbody">
+          <tr><td colspan="8" style="text-align:center;padding:40px;color:var(--text-3)">
+            <span class="spin spin-dark"></span>&nbsp; Loading visits…
+          </td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="pager">
+      <button class="btn btn-outline btn-sm" onclick="prevPg()">Prev</button>
+      <span class="pg-info" id="pgInfo">—</span>
+      <button class="btn btn-outline btn-sm" onclick="nextPg()">Next</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ Scanner Modal — live camera works natively on Firebase ══ -->
+<div id="scanOverlay" class="overlay" onclick="if(event.target===this)closeScanner()">
+  <div class="modal scan-modal">
+    <div class="modal-head">
+      <h3>Scan Student QR Code</h3>
+      <button class="close-btn" onclick="closeScanner()">&#x2715;</button>
+    </div>
+    <div class="modal-body">
+      <div class="scan-tabs">
+        <button class="scan-tab active" id="tabCam" onclick="switchTab('cam')">📷 Live Camera</button>
+        <button class="scan-tab" id="tabUpload" onclick="switchTab('upload')">🖼 Upload Photo</button>
+      </div>
+
+      <!-- Camera -->
+      <div id="camPanel">
+        <select id="camSelect" class="cam-select"></select>
+        <div class="cam-wrap">
+          <video id="camVideo" autoplay playsinline muted></video>
+          <div class="cam-overlay">
+            <div class="finder-box">
+              <div class="finder-corner"></div>
+              <div class="scan-line" id="scanLine" style="display:none"></div>
+            </div>
+          </div>
+          <div class="cam-idle" id="camIdle">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/>
+              <circle cx="12" cy="13" r="4"/>
+            </svg>
+            <p>Click Start Camera to begin scanning</p>
+          </div>
+        </div>
+        <div class="cam-controls" style="margin-top:10px">
+          <button class="btn btn-primary" id="camStartBtn" onclick="startCam()" style="flex:1">▷ Start Camera</button>
+          <button class="btn btn-outline" id="camStopBtn" onclick="stopCam()" style="display:none;flex:1">◼ Stop</button>
+        </div>
+        <canvas id="camCanvas"></canvas>
+      </div>
+
+      <!-- Upload -->
+      <div id="uploadPanel" style="display:none">
+        <div class="upload-zone">
+          <input type="file" id="qrFile" accept="image/*" onchange="handleUpload(event)">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+            <rect x="3" y="14" width="7" height="7" rx="1"/>
+            <path d="M14 14h2v2h-2zM18 14h3M14 18v3M18 18h3v3h-3z"/>
+          </svg>
+          <h4>Upload QR Photo</h4>
+          <p>Click to browse or drag a QR code image</p>
+        </div>
+        <div id="previewWrap"><img id="previewImg" src="" alt=""></div>
+      </div>
+
+      <div id="scanResult" class="scan-result"></div>
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <button class="btn btn-outline" style="flex:1" onclick="resetScanner()">↺ Scan Again</button>
+        <button class="btn btn-danger" onclick="closeScanner()">✕ Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ Patient Record Modal (full medical) ══ -->
+<div id="recordOverlay" class="overlay" onclick="if(event.target===this)closeRecord()">
+  <div class="modal" style="max-width:500px">
+    <div class="modal-head">
+      <h3>Patient Record</h3>
+      <button class="close-btn" onclick="closeRecord()">&#x2715;</button>
+    </div>
+    <div class="modal-body" style="max-height:75vh;overflow-y:auto">
+      <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:14px">
+        <div style="font-weight:800;font-size:14px;color:var(--text)" id="rcName">—</div>
+        <div style="font-size:12px;color:var(--text-2);margin-top:2px" id="rcMeta">—</div>
+      </div>
+      <div id="recBanner" class="scan-result loading" style="display:block;margin-bottom:14px">Loading record…</div>
+      <div class="section-divider">Health Measurements</div>
+      <div class="frow2">
+        <div class="form-field"><label>Weight (kg)</label><input type="number" id="rWt" placeholder="e.g. 55" min="1" max="300" oninput="calcRecBMI()"></div>
+        <div class="form-field"><label>Height (cm)</label><input type="number" id="rHt" placeholder="e.g. 160" min="50" max="250" oninput="calcRecBMI()"></div>
+      </div>
+      <div class="bmi-box">
+        <div><div style="font-size:11px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px">Computed BMI</div><div class="bmi-bv" id="rBv">—</div></div>
+        <div class="bmi-bc" id="rBc">Enter weight &amp; height</div>
+      </div>
+      <div class="section-divider">Visit Details</div>
+      <div class="form-field"><label>Patient Status</label>
+        <select id="rSt"><option>Pending</option><option>Treated</option><option>Under Observation</option><option>Referred</option></select>
+      </div>
+      <div class="form-field"><label>Symptoms</label>
+        <div class="symptoms-grid" id="symptomsGrid">
+          <label class="sym-check"><input type="checkbox" value="Fever"> Fever</label>
+          <label class="sym-check"><input type="checkbox" value="Headache"> Headache</label>
+          <label class="sym-check"><input type="checkbox" value="Stomachache"> Stomachache</label>
+          <label class="sym-check"><input type="checkbox" value="Cough/Colds"> Cough / Colds</label>
+          <label class="sym-check"><input type="checkbox" value="Dizziness"> Dizziness</label>
+          <label class="sym-check"><input type="checkbox" value="Body Pain"> Body Pain</label>
+          <label class="sym-check"><input type="checkbox" value="Vomiting"> Vomiting</label>
+          <label class="sym-check"><input type="checkbox" value="Eye Pain"> Eye Pain</label>
+          <label class="sym-check"><input type="checkbox" value="Toothache"> Toothache</label>
+          <label class="sym-check"><input type="checkbox" value="Wound/Injury"> Wound / Injury</label>
+        </div>
+        <div style="margin-top:8px">
+          <input type="text" id="rSymptomsOther" placeholder="Other symptoms — comma-separated…"
+            style="width:100%;padding:8px 11px;border:1.5px solid var(--border);border-radius:7px;font-size:13px;font-family:'Plus Jakarta Sans',sans-serif;color:var(--text);background:#fff;outline:none"
+            onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='var(--border)'">
+        </div>
+      </div>
+      <div class="form-field"><label>Remarks / Notes</label><textarea id="rRemarks" placeholder="Additional clinical notes…" style="min-height:72px;width:100%;padding:8px 11px;border:1.5px solid var(--border);border-radius:7px;font-size:13px;font-family:'Plus Jakarta Sans',sans-serif;color:var(--text);background:#fff;outline:none;resize:vertical" onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='var(--border)'"></textarea></div>
+      <div style="display:flex;gap:8px;margin-top:6px">
+        <button class="btn btn-primary" style="flex:1" onclick="saveRecord()"><span id="saveRecTxt">Save Patient Record</span></button>
+        <button class="btn btn-danger" onclick="closeRecord()">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ Visit Edit Modal ══ -->
+<div id="visitEditOverlay" class="overlay" onclick="if(event.target===this)closeVisitEdit()">
+  <div class="modal visit-edit-modal">
+    <div class="modal-head">
+      <div>
+        <h3>Edit Visit</h3>
+        <div class="modal-head-sub" id="veModalSub">Update status, add remarks &amp; view history</div>
+      </div>
+      <button class="close-btn" onclick="closeVisitEdit()">&#x2715;</button>
+    </div>
+    <div class="modal-body" style="max-height:82vh;overflow-y:auto">
+      <div class="ve-student-card">
+        <div class="ve-avatar" id="veAvatar">?</div>
+        <div style="flex:1;min-width:0">
+          <div class="ve-name" id="veName">—</div>
+          <div class="ve-meta" id="veMeta">—</div>
+          <div class="ve-time" id="veTime">—</div>
+        </div>
+      </div>
+
+      <div class="ve-label">Patient Status</div>
+      <div class="status-pills">
+        <div class="sp-pill" id="sp-Treated" onclick="selectVEStatus('Treated')">
+          <div class="sp-dot" style="background:#16a34a"></div>
+          <div><div class="sp-label">Treated</div><div class="sp-desc">Issue resolved</div></div>
+        </div>
+        <div class="sp-pill" id="sp-Under Observation" onclick="selectVEStatus('Under Observation')">
+          <div class="sp-dot" style="background:#d97706"></div>
+          <div><div class="sp-label">Under Observation</div><div class="sp-desc">Monitoring needed</div></div>
+        </div>
+        <div class="sp-pill" id="sp-Referred" onclick="selectVEStatus('Referred')">
+          <div class="sp-dot" style="background:#dc2626"></div>
+          <div><div class="sp-label">Referred</div><div class="sp-desc">Sent to doctor</div></div>
+        </div>
+        <div class="sp-pill" id="sp-Pending" onclick="selectVEStatus('Pending')">
+          <div class="sp-dot" style="background:#7c3aed"></div>
+          <div><div class="sp-label">Pending</div><div class="sp-desc">Awaiting action</div></div>
+        </div>
+      </div>
+      <div style="margin-bottom:10px">
+        <div class="sp-pill" id="sp-Other" onclick="selectVEStatus('Other')">
+          <div class="sp-dot" style="background:var(--primary)"></div>
+          <div><div class="sp-label">Other</div><div class="sp-desc">Enter a custom status</div></div>
+        </div>
+      </div>
+      <div class="other-wrap" id="otherWrap">
+        <input type="text" id="otherStatusInput" placeholder="Custom status…" oninput="veStatus=this.value.trim()||'Other'">
+      </div>
+
+      <div class="form-field" style="margin-bottom:12px">
+        <label>Symptoms <span style="font-weight:500;text-transform:none;letter-spacing:0;color:var(--text-3)">(optional)</span></label>
+        <div class="symptoms-grid" id="veSymptomsGrid">
+          <label class="sym-check"><input type="checkbox" value="Fever"> Fever</label>
+          <label class="sym-check"><input type="checkbox" value="Headache"> Headache</label>
+          <label class="sym-check"><input type="checkbox" value="Stomachache"> Stomachache</label>
+          <label class="sym-check"><input type="checkbox" value="Cough/Colds"> Cough / Colds</label>
+          <label class="sym-check"><input type="checkbox" value="Dizziness"> Dizziness</label>
+          <label class="sym-check"><input type="checkbox" value="Body Pain"> Body Pain</label>
+          <label class="sym-check"><input type="checkbox" value="Vomiting"> Vomiting</label>
+          <label class="sym-check"><input type="checkbox" value="Eye Pain"> Eye Pain</label>
+          <label class="sym-check"><input type="checkbox" value="Toothache"> Toothache</label>
+          <label class="sym-check"><input type="checkbox" value="Wound/Injury"> Wound / Injury</label>
+        </div>
+        <div style="margin-top:8px">
+          <input type="text" id="veSymptomsOther" placeholder="Other symptoms, comma-separated…"
+            style="width:100%;padding:8px 11px;border:1.5px solid var(--border);border-radius:7px;font-size:13px;font-family:'Plus Jakarta Sans',sans-serif;color:var(--text);background:#fff;outline:none"
+            onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='var(--border)'">
+        </div>
+      </div>
+
+      <div class="form-field">
+        <label>Remarks / Clinical Notes</label>
+        <textarea id="veRemarks" rows="3" placeholder="Treatment given, follow-up needed…"></textarea>
+      </div>
+
+      <div style="display:flex;gap:8px;margin-bottom:8px">
+        <button class="btn btn-primary" style="flex:1" onclick="saveVisitEdit()"><span id="veSaveTxt">Save Visit</span></button>
+        <button class="btn btn-outline" onclick="closeVisitEdit()">Cancel</button>
+      </div>
+      <div style="margin-bottom:20px">
+        <button class="btn btn-outline" style="width:100%;color:var(--teal);border-color:var(--teal)" onclick="openPatientRecord()">&#x1F4CB; Open Full Patient Record (weight &amp; height)</button>
+      </div>
+
+      <div class="ve-label">Visit History for this Student</div>
+      <div class="vh-list" id="vhList">
+        <div style="text-align:center;padding:16px;color:var(--text-3);font-size:12.5px"><span class="spin spin-dark"></span>&nbsp; Loading…</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="js/api.js"></script>
+<script>
+/* ── State ── */
+var allVisits = [], filtered = [], recordIds = {}, pg = 1, PER = 15;
+var currentVisit = null, veStatus = 'Pending', lastLoggedId = null;
+var camStream = null, camScanning = false, camDebounceLast = '', camDebounceTime = 0;
+var DEBOUNCE_MS = 2500;
+
+/* ── Boot ── */
+window.onload = function() { tickClock(); loadAll(); };
+
+/* ── Clock ── */
+function tickClock() {
+  var n = new Date(), h = n.getHours(), m = n.getMinutes(), s = n.getSeconds();
+  var ap = h >= 12 ? 'PM' : 'AM', h12 = h % 12 || 12;
+  document.getElementById('clkTime').textContent = p2(h12)+':'+p2(m)+':'+p2(s)+' '+ap;
+  document.getElementById('clkDate').textContent = n.toLocaleDateString('en-US',{weekday:'short',month:'long',day:'numeric',year:'numeric'});
+  setTimeout(tickClock, 1000);
+}
+function p2(n) { return String(n).padStart(2,'0'); }
+
+/* ── Load visits ── */
+function loadAll() {
+  setTbl('<tr><td colspan="8" style="text-align:center;padding:40px;color:var(--text-3)"><span class="spin spin-dark"></span>&nbsp; Loading…</td></tr>');
+  api('getAllVisits').then(function(visits) {
+    if (!Array.isArray(visits) || !visits.length) {
+      allVisits = []; filtered = []; recordIds = {};
+      setTbl('<tr><td colspan="8" style="text-align:center;padding:40px;color:var(--text-3)">No visits yet. Scan a student QR code to log the first visit.</td></tr>');
+      updateStats(); return;
+    }
+    allVisits = visits; filtered = visits.slice(); pg = 1;
+    api('getAllPatientRecords').then(function(recs) {
+      recordIds = {};
+      if (Array.isArray(recs)) recs.forEach(function(r) {
+        recordIds[recKey(r.visitid, r.studentid, r.visitdate)] = true;
+      });
+      render(); updateStats();
+    }).catch(function() { render(); updateStats(); });
+  }).catch(function(e) {
+    setTbl('<tr><td colspan="8" style="text-align:center;padding:40px;color:var(--red)">Failed to load: ' + x(e.message) + '</td></tr>');
+  });
+}
+
+function recKey(vid, sid, vdate) { return (vid||'')+'|'+(sid||'')+'|'+String(vdate||'').slice(0,10); }
+
+function updateStats() {
+  var n = new Date();
+  var today = n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');
+  document.getElementById('sTd').textContent = allVisits.filter(function(r){ return (r.visitdate||'').slice(0,10)===today; }).length;
+  document.getElementById('sTt').textContent = allVisits.length;
+  document.getElementById('sTr').textContent = allVisits.filter(function(r){ return r.patientstatus==='Treated'; }).length;
+  document.getElementById('sPd').textContent = allVisits.filter(function(r){ return !r.patientstatus||r.patientstatus==='Pending'; }).length;
+}
+
+/* ── Search ── */
+var dbt;
+function doSearch() {
+  clearTimeout(dbt);
+  dbt = setTimeout(function() {
+    var q = document.getElementById('searchIn').value.toLowerCase();
+    filtered = q ? allVisits.filter(function(r) {
+      return (r.studentname||'').toLowerCase().includes(q)||(r.grade||'').toLowerCase().includes(q)||
+             (r.section||'').toLowerCase().includes(q)||(r.studentid||'').toLowerCase().includes(q);
+    }) : allVisits.slice();
+    pg = 1; render();
+  }, 200);
+}
+
+/* ── Render table ── */
+function render() {
+  var total = filtered.length, pages = Math.max(1, Math.ceil(total/PER));
+  if (pg > pages) pg = pages;
+  document.getElementById('pgInfo').textContent = 'Page '+pg+' of '+pages+' ('+total+' visits)';
+  if (!total) { setTbl('<tr><td colspan="8" style="text-align:center;padding:40px;color:var(--text-3)">No visits match your search.</td></tr>'); return; }
+  var rows = '', slice = filtered.slice((pg-1)*PER, pg*PER);
+  for (var i = 0; i < slice.length; i++) {
+    var r = slice[i], rowNum = allVisits.indexOf(r)+1;
+    var hasRec = !!recordIds[recKey(r.visitid, r.studentid, r.visitdate)];
+    var isLast = lastLoggedId && r.visitid === lastLoggedId;
+    var di = (pg-1)*PER+i;
+    rows += '<tr class="'+(isLast?'last-logged':hasRec?'has-record':'')+'" onclick="openVisitEdit('+di+')">'
+      + '<td style="color:var(--text-3);font-size:12px">'+rowNum+'</td>'
+      + '<td><strong>'+x(r.studentname||'—')+'</strong></td>'
+      + '<td>'+x(r.grade||'—')+'</td>'
+      + '<td>'+x(r.section||'—')+'</td>'
+      + '<td>'+fmtD(r.visitdate)+'</td>'
+      + '<td style="font-family:\'DM Mono\',monospace;font-size:11.5px;color:var(--text-2)">'+x(r.visittime||'—')+'</td>'
+      + '<td>'+statusBadge(r.patientstatus)+'</td>'
+      + '<td>'+(isLast?'<span style="font-size:11px;font-weight:700;color:var(--green)">✓ Just logged</span>':hasRec?'<span class="rec-dot"></span><span style="font-size:11px;font-weight:700;color:var(--teal)">On file</span>':'<span style="font-size:11px;color:var(--text-3)">None</span>')+'</td>'
+      + '</tr>';
+  }
+  setTbl(rows);
+}
+function setTbl(h) { document.getElementById('tbody').innerHTML = h; }
+function nextPg() { if (pg < Math.ceil(filtered.length/PER)) { pg++; render(); } }
+function prevPg() { if (pg > 1) { pg--; render(); } }
+
+/* ══ SCANNER — Camera works natively on Firebase (no popup needed) ══ */
+function openScanner() { resetScanner(); document.getElementById('scanOverlay').classList.add('open'); }
+function closeScanner() { stopCam(); document.getElementById('scanOverlay').classList.remove('open'); }
+
+function switchTab(tab) {
+  document.getElementById('tabCam').classList.toggle('active', tab==='cam');
+  document.getElementById('tabUpload').classList.toggle('active', tab==='upload');
+  document.getElementById('camPanel').style.display = tab==='cam' ? 'block' : 'none';
+  document.getElementById('uploadPanel').style.display = tab==='upload' ? 'block' : 'none';
+  if (tab !== 'cam') stopCam();
+  document.getElementById('scanResult').className = 'scan-result';
+}
+
+function resetScanner() {
+  stopCam();
+  switchTab('cam');
+  document.getElementById('qrFile').value = '';
+  document.getElementById('previewWrap').classList.remove('show');
+  document.getElementById('scanResult').className = 'scan-result';
+  document.getElementById('camStartBtn').style.display = '';
+  document.getElementById('camStopBtn').style.display = 'none';
+}
+
+function startCam() {
+  // Enumerate cameras for multi-camera devices
+  if (navigator.mediaDevices.enumerateDevices) {
+    navigator.mediaDevices.enumerateDevices().then(function(devices) {
+      var cams = devices.filter(function(d) { return d.kind === 'videoinput'; });
+      var sel = document.getElementById('camSelect');
+      if (cams.length > 1) {
+        sel.innerHTML = cams.map(function(c, i) {
+          return '<option value="'+c.deviceId+'">'+(c.label||'Camera '+(i+1))+'</option>';
+        }).join('');
+        sel.classList.add('show');
+        sel.onchange = function() { stopCam(); startCamWithDevice(sel.value); };
+        startCamWithDevice(cams[cams.length-1].deviceId); // default to back camera
+      } else {
+        startCamWithDevice(null);
+      }
+    }).catch(function() { startCamWithDevice(null); });
+  } else {
+    startCamWithDevice(null);
+  }
+}
+
+function startCamWithDevice(deviceId) {
+  var constraints = { video: deviceId ? { deviceId: { exact: deviceId } } : { facingMode: 'environment' }, audio: false };
+  navigator.mediaDevices.getUserMedia(constraints)
+    .then(function(stream) {
+      camStream = stream;
+      var v = document.getElementById('camVideo');
+      v.srcObject = stream;
+      document.getElementById('camIdle').style.display = 'none';
+      document.getElementById('scanLine').style.display = 'block';
+      document.getElementById('camStartBtn').style.display = 'none';
+      document.getElementById('camStopBtn').style.display = '';
+      camScanning = true; camDebounceLast = '';
+      requestAnimationFrame(camTick);
+    })
+    .catch(function(e) {
+      showScanRes('err', 'Camera error: ' + x(e.message));
+    });
+}
+
+function stopCam() {
+  camScanning = false;
+  if (camStream) { camStream.getTracks().forEach(function(t){ t.stop(); }); camStream = null; }
+  var v = document.getElementById('camVideo'); v.srcObject = null;
+  document.getElementById('camIdle').style.display = 'flex';
+  document.getElementById('scanLine').style.display = 'none';
+  document.getElementById('camStartBtn').style.display = '';
+  document.getElementById('camStopBtn').style.display = 'none';
+  document.getElementById('camSelect').classList.remove('show');
+}
+
+function camTick() {
+  if (!camScanning) return;
+  var v = document.getElementById('camVideo');
+  if (v.readyState === v.HAVE_ENOUGH_DATA) {
+    var c = document.getElementById('camCanvas');
+    c.width = v.videoWidth; c.height = v.videoHeight;
+    var ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(v, 0, 0);
+    var id = ctx.getImageData(0, 0, c.width, c.height);
+    var code = jsQR(id.data, id.width, id.height, { inversionAttempts: 'dontInvert' });
+    if (code) {
+      var now = Date.now();
+      if (code.data !== camDebounceLast || now - camDebounceTime > DEBOUNCE_MS) {
+        camDebounceLast = code.data; camDebounceTime = now;
+        processQR(code.data);
+      }
+    }
+  }
+  requestAnimationFrame(camTick);
+}
+
+/* Upload */
+function handleUpload(ev) {
+  var file = ev.target.files[0]; if (!file) return;
+  var url = URL.createObjectURL(file);
+  var img = document.getElementById('previewImg');
+  img.src = url;
+  document.getElementById('previewWrap').classList.add('show');
+  showScanRes('loading', '<span class="spin spin-dark"></span> Decoding QR…');
+  img.onload = function() {
+    URL.revokeObjectURL(url);
+    var c = document.createElement('canvas');
+    c.width = img.naturalWidth; c.height = img.naturalHeight;
+    var ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0);
+    var code = jsQR(ctx.getImageData(0,0,c.width,c.height).data, c.width, c.height, { inversionAttempts: 'attemptBoth' });
+    if (code) { processQR(code.data); }
+    else { showScanRes('err', 'No QR code detected. Try a clearer, better-lit photo.'); }
+  };
+}
+
+/* Shared QR handler */
+function processQR(text) {
+  showScanRes('loading', '<span class="spin spin-dark"></span> Logging visit…');
+  api('logVisitFromQR', { qrData: text }).then(function(res) {
+    if (res.success) {
+      var s = res.student;
+      showScanRes('ok', '<div class="sr-name">✓ Visit logged for ' + x(s.name) + '</div>'
+        + '<div class="sr-meta">'+(s.grade||'')+(s.section?' · '+x(s.section):'')
+        + '<br>Logged: <strong>'+res.date+' at '+res.time+'</strong>'
+        + (res.weight?'<br>Weight: '+x(res.weight)+' kg · Height: '+x(res.height)+' cm · BMI: '+x(res.bmi):'')
+        + '</div>');
+      lastLoggedId = res.visitid || null;
+      toast('Visit logged for ' + s.name, 'ok');
+      loadAll();
+    } else {
+      showScanRes('err', 'Error: ' + (res.error || 'Unknown error'));
+    }
+  });
+}
+
+function showScanRes(t, h) { var el = document.getElementById('scanResult'); el.className = t ? 'scan-result '+t : 'scan-result'; el.innerHTML = h; }
+
+/* ══ Visit Edit Modal ══ */
+function openVisitEdit(idx) {
+  var r = filtered[idx]; if (!r) return;
+  currentVisit = r;
+  document.getElementById('veAvatar').textContent = (r.studentname||'?').charAt(0).toUpperCase();
+  document.getElementById('veName').textContent = r.studentname || '—';
+  document.getElementById('veMeta').textContent = (r.grade||'—')+(r.section?' · '+r.section:'')+(r.studentid?' · ID: '+r.studentid:'');
+  document.getElementById('veTime').textContent = 'Visit: '+fmtD(r.visitdate)+(r.visittime?' at '+r.visittime:'');
+  document.getElementById('veModalSub').textContent = 'Visit on '+fmtD(r.visitdate);
+  var known = ['Treated','Under Observation','Referred','Pending'];
+  var cur = r.patientstatus || 'Pending';
+  if (known.indexOf(cur) === -1 && cur !== '') {
+    veStatus = cur; highlightVEStatus('Other');
+    document.getElementById('otherWrap').classList.add('show');
+    document.getElementById('otherStatusInput').value = cur;
+  } else {
+    veStatus = cur; highlightVEStatus(cur);
+    document.getElementById('otherWrap').classList.remove('show');
+    document.getElementById('otherStatusInput').value = '';
+  }
+  document.getElementById('veRemarks').value = '';
+  document.getElementById('veSymptomsOther').value = '';
+  document.querySelectorAll('#veSymptomsGrid input[type=checkbox]').forEach(function(cb) {
+    cb.checked = false; cb.closest('.sym-check').classList.remove('checked');
+  });
+  currentVisit._weight = ''; currentVisit._height = ''; currentVisit._bmi = '';
+  api('getPatientRecord', { visitid: r.visitid, studentid: r.studentid, visitdate: r.visitdate }).then(function(rec) {
+    if (rec && rec.found) {
+      document.getElementById('veRemarks').value = rec.remarks || '';
+      currentVisit._weight = rec.weight || ''; currentVisit._height = rec.height || ''; currentVisit._bmi = rec.bmi || '';
+      var stored = (rec.symptoms||'').split(',').map(function(s){ return s.trim(); }).filter(Boolean);
+      var otherParts = [];
+      stored.forEach(function(sym) {
+        var cb = Array.from(document.querySelectorAll('#veSymptomsGrid input[type=checkbox]')).find(function(c){ return c.value.trim()===sym; });
+        if (cb) { cb.checked = true; cb.closest('.sym-check').classList.add('checked'); }
+        else otherParts.push(sym);
+      });
+      document.getElementById('veSymptomsOther').value = otherParts.join(', ');
+    }
+  });
+  buildVisitHistory(r.studentid);
+  document.getElementById('visitEditOverlay').classList.add('open');
+}
+
+function buildVisitHistory(studentid) {
+  var list = document.getElementById('vhList');
+  if (!studentid) { list.innerHTML = '<div style="text-align:center;padding:16px;color:var(--text-3);font-size:12.5px">No student ID.</div>'; return; }
+  var sv = allVisits.filter(function(v){ return v.studentid===studentid; });
+  sv.sort(function(a,b){ return String(b.visitdate+b.visittime).localeCompare(String(a.visitdate+a.visittime)); });
+  if (!sv.length) { list.innerHTML = '<div style="text-align:center;padding:16px;color:var(--text-3);font-size:12.5px">No history found.</div>'; return; }
+  list.innerHTML = sv.map(function(v) {
+    var isCur = currentVisit && v.visitid===currentVisit.visitid;
+    return '<div class="vh-item" style="'+(isCur?'border-color:var(--primary);background:var(--primary-light)':'')+'">'+
+      '<div><div class="vh-date">'+fmtD(v.visitdate)+'</div><div class="vh-time">'+(v.visittime||'—')+(isCur?' <strong style="color:var(--primary);font-size:10.5px">← this visit</strong>':'')+'</div></div>'+
+      statusBadge(v.patientstatus)+'</div>';
+  }).join('');
+}
+
+function selectVEStatus(s) {
+  if (s === 'Other') {
+    veStatus = document.getElementById('otherStatusInput').value.trim()||'Other';
+    highlightVEStatus('Other');
+    document.getElementById('otherWrap').classList.add('show');
+    document.getElementById('otherStatusInput').focus();
+  } else {
+    veStatus = s; highlightVEStatus(s);
+    document.getElementById('otherWrap').classList.remove('show');
+    document.getElementById('otherStatusInput').value = '';
+  }
+}
+
+function highlightVEStatus(s) {
+  var map = { 'Treated':'sel-treated','Under Observation':'sel-obs','Referred':'sel-referred','Pending':'sel-pending','Other':'sel-other' };
+  Object.keys(map).forEach(function(id) {
+    var el = document.getElementById('sp-'+id); if (!el) return;
+    id===s ? el.classList.add(map[id]) : el.classList.remove(map[id]);
+  });
+}
+
+function saveVisitEdit() {
+  if (!currentVisit) { toast('No visit selected','err'); return; }
+  var finalStatus = document.getElementById('otherWrap').classList.contains('show')
+    ? document.getElementById('otherStatusInput').value.trim() : veStatus;
+  if (!finalStatus) { toast('Please enter a custom status','err'); return; }
+  var syms = [];
+  document.querySelectorAll('#veSymptomsGrid input[type=checkbox]:checked').forEach(function(cb){ syms.push(cb.value); });
+  document.getElementById('veSymptomsOther').value.split(',').map(function(s){ return s.trim(); }).filter(Boolean).forEach(function(s){ syms.push(s); });
+  var btnEl = document.getElementById('veSaveTxt');
+  btnEl.innerHTML = '<span class="spin"></span>';
+  api('updateVisitStatus', { visitid: currentVisit.visitid, studentid: currentVisit.studentid, visitdate: currentVisit.visitdate, status: finalStatus })
+  .then(function(res1) {
+    if (!res1.success) { btnEl.textContent='Save Visit'; toast(res1.error||'Status update failed','err'); return; }
+    return api('savePatientRecord', {
+      visitid: currentVisit.visitid, studentid: currentVisit.studentid, studentname: currentVisit.studentname,
+      grade: currentVisit.grade, section: currentVisit.section, visitdate: currentVisit.visitdate,
+      patientstatus: finalStatus, weight: currentVisit._weight||'', height: currentVisit._height||'',
+      symptoms: syms.join(', '), remarks: document.getElementById('veRemarks').value.trim()
+    });
+  }).then(function(res2) {
+    if (!res2) return;
+    btnEl.textContent = 'Save Visit';
+    if (res2.success) {
+      toast('Visit saved!','ok');
+      allVisits.forEach(function(v){ if(v.visitid===currentVisit.visitid) v.patientstatus=finalStatus; });
+      filtered.forEach(function(v){ if(v.visitid===currentVisit.visitid) v.patientstatus=finalStatus; });
+      recordIds[recKey(currentVisit.visitid, currentVisit.studentid, currentVisit.visitdate)] = true;
+      render(); updateStats(); closeVisitEdit();
+    } else { toast(res2.error||'Could not save record','err'); }
+  }).catch(function(e) { btnEl.textContent='Save Visit'; toast('Error: '+x(e.message),'err'); });
+}
+
+function closeVisitEdit() { document.getElementById('visitEditOverlay').classList.remove('open'); currentVisit=null; veStatus='Pending'; }
+
+/* ── checkbox toggle ── */
+document.addEventListener('change', function(e) {
+  if (e.target.type==='checkbox' && e.target.closest('#veSymptomsGrid'))
+    e.target.closest('.sym-check').classList.toggle('checked', e.target.checked);
+});
+
+/* ── Export CSV ── */
+function exportCSV() {
+  if (!allVisits.length) { toast('No visits to export','err'); return; }
+  var rows = ['Visit ID,Student ID,Name,Grade,Section,Date,Time,Status'];
+  allVisits.forEach(function(r) {
+    rows.push([r.visitid,r.studentid,r.studentname,r.grade,r.section,r.visitdate,r.visittime,r.patientstatus].map(function(v){ return '"'+(v||'')+'"'; }).join(','));
+  });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv'}));
+  a.download = 'ClinicVisits_'+new Date().toISOString().slice(0,10)+'.csv';
+  a.click(); toast('Exported!','ok');
+}
+
+/* ── Helpers ── */
+function x(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function fmtD(d){
+  if(!d||d==='')return'—';var iso=String(d).trim();
+  if(/^\d{4}-\d{2}-\d{2}/.test(iso)){var p=iso.slice(0,10).split('-');var mo=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];return mo[parseInt(p[1],10)-1]+' '+parseInt(p[2],10)+', '+p[0];}
+  var dt=new Date(d);return isNaN(dt.getTime())?String(d):dt.toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'});
+}
+function statusBadge(s){var m={'Treated':'b-treated','Under Observation':'b-obs','Referred':'b-referred','Pending':'b-pending'};return'<span class="badge '+(m[s]||'b-none')+'">'+x(s||'No Status')+'</span>';}
+function toast(msg,type){var t=document.getElementById('toast');t.textContent=msg;t.className='show '+(type||'');setTimeout(function(){t.className='';},3000);}
+
+/* ══ Patient Record Modal ══ */
+function openPatientRecord() {
+  if (!currentVisit) return;
+  var v = currentVisit;
+  document.getElementById('rcName').textContent = v.studentname || '—';
+  document.getElementById('rcMeta').textContent = (v.grade||'—') + (v.section?' · '+v.section:'') + ' · Visit: ' + fmtD(v.visitdate) + (v.visittime?' at '+v.visittime:'');
+  clearRecForm();
+  document.getElementById('rSt').value = v.patientstatus || 'Pending';
+  setBanner('loading', 'Loading patient record…');
+  document.getElementById('recordOverlay').classList.add('open');
+  api('getPatientRecord', { visitid: v.visitid, studentid: v.studentid, visitdate: v.visitdate }).then(function(rec) {
+    if (rec && rec.found) {
+      setBanner('found', 'Record found — update and save below.');
+      document.getElementById('rWt').value = rec.weight || '';
+      document.getElementById('rHt').value = rec.height || '';
+      document.getElementById('rSt').value = rec.patientstatus || v.patientstatus || 'Pending';
+      document.getElementById('rRemarks').value = rec.remarks || '';
+      var stored = (rec.symptoms||'').split(',').map(function(s){ return s.trim(); }).filter(Boolean);
+      var otherParts = [];
+      stored.forEach(function(sym) {
+        var cb = Array.from(document.querySelectorAll('#symptomsGrid input[type=checkbox]')).find(function(c){ return c.value.trim()===sym; });
+        if (cb) { cb.checked = true; cb.closest('.sym-check').classList.add('checked'); }
+        else otherParts.push(sym);
+      });
+      document.getElementById('rSymptomsOther').value = otherParts.join(', ');
+      calcRecBMI();
+    } else {
+      setBanner('notfound', 'No patient record yet — fill in details and save to create one.');
+    }
+  });
+}
+function setBanner(type, msg) {
+  var el = document.getElementById('recBanner');
+  var cls = { loading:'loading', found:'ok', notfound:'err' };
+  el.className = 'scan-result ' + (cls[type]||'loading');
+  el.style.display = 'block';
+  el.innerHTML = msg;
+}
+function clearRecForm() {
+  document.getElementById('rWt').value = '';
+  document.getElementById('rHt').value = '';
+  document.getElementById('rRemarks').value = '';
+  document.getElementById('rSymptomsOther').value = '';
+  document.getElementById('rBv').textContent = '—';
+  document.getElementById('rBc').textContent = 'Enter weight & height';
+  document.querySelectorAll('#symptomsGrid input[type=checkbox]').forEach(function(cb){
+    cb.checked = false; cb.closest('.sym-check').classList.remove('checked');
+  });
+}
+function closeRecord() { document.getElementById('recordOverlay').classList.remove('open'); }
+function calcRecBMI() {
+  var w = parseFloat(document.getElementById('rWt').value);
+  var h = parseFloat(document.getElementById('rHt').value) / 100;
+  var bv = document.getElementById('rBv'), bc = document.getElementById('rBc');
+  if (!w||!h||h<=0) { bv.textContent='—'; bv.style.color='var(--primary)'; bc.textContent='Enter weight & height'; return; }
+  var b = (w/(h*h)).toFixed(1);
+  var cats = [{max:18.5,l:'Underweight',c:'#2563eb'},{max:25,l:'Normal',c:'#16a34a'},{max:30,l:'Overweight',c:'#d97706'},{max:999,l:'Obese',c:'#dc2626'}];
+  var cat = cats.find(function(ct){ return parseFloat(b) < ct.max; }) || cats[3];
+  bv.textContent = b; bv.style.color = cat.c; bc.textContent = cat.l;
+}
+document.addEventListener('change', function(e) {
+  if (e.target.type==='checkbox' && e.target.closest('#symptomsGrid'))
+    e.target.closest('.sym-check').classList.toggle('checked', e.target.checked);
+});
+function saveRecord() {
+  if (!currentVisit) { toast('No visit selected','err'); return; }
+  var syms = [];
+  document.querySelectorAll('#symptomsGrid input[type=checkbox]:checked').forEach(function(cb){ syms.push(cb.value); });
+  document.getElementById('rSymptomsOther').value.split(',').map(function(s){ return s.trim(); }).filter(Boolean).forEach(function(s){ syms.push(s); });
+  var d = {
+    visitid: currentVisit.visitid, studentid: currentVisit.studentid,
+    studentname: currentVisit.studentname, grade: currentVisit.grade,
+    section: currentVisit.section, visitdate: currentVisit.visitdate,
+    patientstatus: document.getElementById('rSt').value,
+    weight: document.getElementById('rWt').value.trim(),
+    height: document.getElementById('rHt').value.trim(),
+    symptoms: syms.join(', '), remarks: document.getElementById('rRemarks').value.trim()
+  };
+  document.getElementById('saveRecTxt').innerHTML = '<span class="spin"></span>';
+  api('savePatientRecord', d).then(function(res) {
+    document.getElementById('saveRecTxt').textContent = 'Save Patient Record';
+    if (res.success) {
+      toast('Patient record saved!','ok');
+      recordIds[recKey(currentVisit.visitid, currentVisit.studentid, currentVisit.visitdate)] = true;
+      allVisits.forEach(function(v){ if(v.visitid===currentVisit.visitid) v.patientstatus=d.patientstatus; });
+      filtered.forEach(function(v){ if(v.visitid===currentVisit.visitid) v.patientstatus=d.patientstatus; });
+      render(); updateStats(); closeRecord();
+    } else { toast(res.error||'Save failed','err'); }
+  }).catch(function(e) { document.getElementById('saveRecTxt').textContent='Save Patient Record'; toast('Error: '+x(e.message),'err'); });
+}
+
+</script>
+</body>
+</html>

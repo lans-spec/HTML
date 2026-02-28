@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Information — Clinic System</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --primary:#2563eb;--primary-dark:#1d4ed8;--primary-light:#eff6ff;--primary-mid:#dbeafe;
+  --green:#16a34a;--green-light:#f0fdf4;--amber:#d97706;--amber-light:#fffbeb;
+  --red:#dc2626;--red-light:#fef2f2;--purple:#7c3aed;--purple-light:#f5f3ff;
+  --teal:#0d9488;--teal-light:#f0fdfa;--teal-mid:#99f6e4;
+  --bg:#f8fafc;--surface:#ffffff;--border:#e2e8f0;--border-soft:#f1f5f9;
+  --text:#0f172a;--text-2:#475569;--text-3:#94a3b8;
+  --r:10px;--shadow:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.04);--shadow-md:0 4px 16px rgba(0,0,0,.08);
+}
+body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 24px;height:54px;position:sticky;top:0;z-index:200}
+.brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:15px;color:var(--text);text-decoration:none}
+.brand-dot{width:8px;height:8px;border-radius:50%;background:var(--primary);flex-shrink:0}
+.brand span{color:var(--primary)}
+.nav{display:flex;gap:2px}
+.navbtn{font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;font-weight:600;border:none;background:none;cursor:pointer;padding:6px 14px;border-radius:6px;color:var(--text-2);transition:all .15s;text-decoration:none;display:inline-flex;align-items:center}
+.navbtn:hover{color:var(--text);background:var(--border-soft)}
+.navbtn.active{color:var(--primary);background:var(--primary-light)}
+.page-header{background:var(--surface);border-bottom:1px solid var(--border);padding:20px 24px}
+.ph-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.ph-title{font-size:1.35rem;font-weight:800;color:var(--text);letter-spacing:-.4px}
+.ph-sub{font-size:13px;color:var(--text-2);margin-top:3px}
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:20px 24px;background:var(--bg);border-bottom:1px solid var(--border)}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px 18px;box-shadow:var(--shadow)}
+.stat-label{font-size:11px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.6px}
+.stat-val{font-size:1.75rem;font-weight:800;color:var(--text);letter-spacing:-1px;margin-top:4px;line-height:1}
+.stat-sub{font-size:11px;color:var(--text-3);margin-top:3px;font-weight:500}
+.stat.blue .stat-val{color:var(--primary)}.stat.green .stat-val{color:var(--green)}.stat.purple .stat-val{color:var(--purple)}.stat.teal .stat-val{color:var(--teal)}
+.import-strip{background:var(--surface);border-bottom:1px solid var(--border);padding:16px 24px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.import-btn{display:inline-flex;align-items:center;gap:8px;background:var(--teal);color:#fff;border:none;border-radius:var(--r);padding:10px 20px;font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(13,148,136,.3);transition:all .18s}
+.import-btn:hover{background:#0f766e;transform:translateY(-1px)}
+.add-btn{display:inline-flex;align-items:center;gap:8px;background:var(--primary);color:#fff;border:none;border-radius:var(--r);padding:10px 20px;font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(37,99,235,.3);transition:all .18s}
+.add-btn:hover{background:var(--primary-dark);transform:translateY(-1px)}
+.import-hint{font-size:12.5px;color:var(--text-2)}
+.template-link{font-size:12.5px;color:var(--primary);font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:2px;background:none;border:none;font-family:inherit}
+.main{padding:20px 24px 60px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow)}
+.card-head{padding:16px 18px 12px;border-bottom:1px solid var(--border-soft);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.card-title{font-size:14px;font-weight:700;color:var(--text)}
+.card-actions{display:flex;gap:8px;flex-wrap:wrap}
+.search-wrap{padding:12px 18px;border-bottom:1px solid var(--border-soft);display:flex;gap:10px;align-items:center}
+.search-wrap input{flex:1;padding:8px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;font-family:'Plus Jakarta Sans',sans-serif;color:var(--text);background:var(--bg);outline:none;transition:border-color .15s}
+.search-wrap input:focus{border-color:var(--primary);background:#fff}
+.search-wrap input::placeholder{color:var(--text-3)}
+.filter-select{padding:8px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;font-family:'Plus Jakarta Sans',sans-serif;color:var(--text);background:#fff;outline:none;cursor:pointer;transition:border-color .15s}
+.filter-select:focus{border-color:var(--primary)}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:7px 14px;border:none;border-radius:7px;font-family:'Plus Jakarta Sans',sans-serif;font-weight:600;font-size:12.5px;cursor:pointer;transition:all .15s;white-space:nowrap}
+.btn-primary{background:var(--primary);color:#fff}.btn-primary:hover{background:var(--primary-dark)}
+.btn-outline{background:#fff;color:var(--text-2);border:1.5px solid var(--border)}.btn-outline:hover{border-color:var(--primary);color:var(--primary);background:var(--primary-light)}
+.btn-danger{background:var(--red-light);color:var(--red);border:1px solid #fecaca}.btn-danger:hover{background:#fecaca}
+.btn-teal{background:var(--teal-light);color:var(--teal);border:1px solid var(--teal-mid)}.btn-teal:hover{background:var(--teal-mid)}
+.btn-sm{padding:5px 10px;font-size:12px}.btn-xs{padding:4px 8px;font-size:11.5px;border-radius:5px}
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead tr{background:var(--border-soft)}
+thead th{font-weight:700;color:var(--text-2);padding:10px 14px;text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.5px;white-space:nowrap;border-bottom:1px solid var(--border)}
+tbody tr{border-bottom:1px solid var(--border-soft);transition:background .12s}
+tbody tr:hover{background:var(--primary-light)}
+tbody tr:last-child{border-bottom:none}
+td{padding:10px 14px;vertical-align:middle;color:var(--text)}
+.mono{font-family:'DM Mono',monospace;font-size:11.5px;color:var(--primary);background:var(--primary-light);padding:2px 6px;border-radius:4px}
+.av{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#fff;flex-shrink:0}
+.av-m{background:linear-gradient(135deg,#2563eb,#7c3aed)}.av-f{background:linear-gradient(135deg,#db2777,#f97316)}
+.av-wrap{display:flex;align-items:center;gap:9px}
+.av-name{font-weight:700}
+.badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.2px}
+.b-male{background:#dbeafe;color:#1d4ed8}.b-female{background:#fce7f3;color:#be185d}
+.grade-tag{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11.5px;font-weight:700;background:var(--purple-light);color:var(--purple)}
+.pager{display:flex;align-items:center;justify-content:center;gap:10px;padding:14px;border-top:1px solid var(--border-soft)}
+.pg-info{font-size:12.5px;color:var(--text-2);font-weight:600}
+.overlay{display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(4px);z-index:500;align-items:center;justify-content:center;padding:16px}
+.overlay.open{display:flex}
+.modal{background:#fff;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.18);animation:pop .22s cubic-bezier(.34,1.56,.64,1);width:560px;max-width:100%}
+@keyframes pop{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:18px 20px 14px;border-bottom:1px solid var(--border)}
+.modal-head h3{font-size:15px;font-weight:800;color:var(--text)}
+.close-btn{width:26px;height:26px;border-radius:6px;border:none;background:var(--border-soft);color:var(--text-2);font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.close-btn:hover{background:var(--red-light);color:var(--red)}
+.modal-body{padding:20px}
+.dropzone{border:2.5px dashed var(--border);border-radius:12px;padding:36px 24px;text-align:center;cursor:pointer;transition:all .2s;position:relative}
+.dropzone:hover,.dropzone.drag{border-color:var(--teal);background:var(--teal-light)}
+.dropzone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.dz-icon{font-size:2.5rem;margin-bottom:10px;line-height:1}
+.dz-title{font-size:14px;font-weight:700;color:var(--text);margin-bottom:4px}
+.dz-sub{font-size:12.5px;color:var(--text-3)}
+.dz-sub span{color:var(--teal);font-weight:600}
+.mapper-wrap{display:none;margin-top:16px}
+.mapper-wrap.show{display:block}
+.mapper-title{font-size:12px;font-weight:700;color:var(--text-2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px}
+.mapper-grid{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin-bottom:6px}
+.mapper-label{font-size:12.5px;font-weight:600;color:var(--text);background:var(--border-soft);padding:6px 10px;border-radius:6px}
+.mapper-arrow{color:var(--text-3);font-size:12px;text-align:center}
+.mapper-select{padding:6px 8px;border:1.5px solid var(--border);border-radius:6px;font-size:12.5px;font-family:'Plus Jakarta Sans',sans-serif;color:var(--text);background:#fff;outline:none;width:100%;cursor:pointer}
+.mapper-select:focus{border-color:var(--teal)}
+.preview-wrap{display:none;margin-top:16px;max-height:220px;overflow-y:auto;border:1px solid var(--border);border-radius:8px}
+.preview-wrap.show{display:block}
+.preview-wrap table{font-size:12px}
+.preview-wrap thead th{font-size:11px;padding:7px 10px}
+.preview-wrap td{padding:6px 10px}
+.import-progress{display:none;margin-top:14px}
+.import-progress.show{display:block}
+.prog-bar-wrap{background:var(--border-soft);border-radius:20px;height:8px;overflow:hidden;margin-top:6px}
+.prog-bar{height:100%;background:linear-gradient(90deg,var(--teal),var(--primary));border-radius:20px;transition:width .3s ease;width:0%}
+.prog-label{font-size:12px;color:var(--text-2);font-weight:600;margin-bottom:4px}
+.import-result{display:none;padding:12px 14px;border-radius:8px;font-size:13px;margin-top:12px}
+.import-result.ok{display:block;background:var(--green-light);border:1.5px solid #bbf7d0;color:#15803d}
+.import-result.err{display:block;background:var(--red-light);border:1.5px solid #fecaca;color:var(--red)}
+.import-result.warn{display:block;background:var(--amber-light);border:1.5px solid #fde68a;color:#92400e}
+.student-modal{width:500px;max-width:100%}
+.form-field{margin-bottom:12px}
+.form-field label{display:block;font-size:11px;font-weight:700;color:var(--text-2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+.form-field input,.form-field select{width:100%;padding:8px 11px;border:1.5px solid var(--border);border-radius:7px;font-size:13px;font-family:'Plus Jakarta Sans',sans-serif;color:var(--text);background:#fff;outline:none;transition:border-color .15s}
+.form-field input:focus,.form-field select:focus{border-color:var(--primary)}
+.frow2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.section-divider{font-size:11px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.5px;margin:14px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--border-soft)}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(60px);background:var(--text);color:#fff;padding:10px 20px;border-radius:30px;font-size:13px;font-weight:600;z-index:9999;opacity:0;pointer-events:none;transition:all .28s cubic-bezier(.34,1.56,.64,1);white-space:nowrap}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.ok{background:var(--green)}#toast.err{background:var(--red)}#toast.warn{background:var(--amber)}
+.spin{width:13px;height:13px;border-radius:50%;border:2px solid rgba(255,255,255,.25);border-top-color:#fff;animation:sp .6s linear infinite;display:inline-block;vertical-align:middle}
+.spin-dark{border-color:rgba(37,99,235,.2);border-top-color:var(--primary)}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(max-width:720px){.stats-row{grid-template-columns:1fr 1fr}.search-wrap{flex-wrap:wrap}}
+@media(max-width:480px){.topbar,.page-header,.stats-row,.import-strip,.main{padding-left:14px;padding-right:14px}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a href="index.html" class="brand"><div class="brand-dot"></div>Clinic<span>System</span></a>
+  <nav class="nav">
+    <a href="index.html" class="navbtn">Visits</a>
+    <a href="students.html" class="navbtn active">Students</a>
+    <a href="qr.html" class="navbtn">QR Generator</a>
+  </nav>
+</header>
+
+<div class="page-header">
+  <div class="ph-top">
+    <div>
+      <div class="ph-title">Student Information</div>
+      <div class="ph-sub">Central database of all enrolled students — import via CSV or add individually</div>
+    </div>
+  </div>
+</div>
+
+<div class="stats-row">
+  <div class="stat blue"><div class="stat-label">Total Students</div><div class="stat-val" id="sTot">—</div><div class="stat-sub">enrolled</div></div>
+  <div class="stat green"><div class="stat-label">Male</div><div class="stat-val" id="sMale">—</div><div class="stat-sub">students</div></div>
+  <div class="stat purple"><div class="stat-label">Female</div><div class="stat-val" id="sFem">—</div><div class="stat-sub">students</div></div>
+  <div class="stat teal"><div class="stat-label">Sections</div><div class="stat-val" id="sSec">—</div><div class="stat-sub">unique sections</div></div>
+</div>
+
+<div class="import-strip">
+  <button class="import-btn" onclick="openImport()">
+    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+    Import CSV / Excel
+  </button>
+  <button class="add-btn" onclick="openAddStudent()">
+    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+    Add Student
+  </button>
+  <span class="import-hint">Supports .csv and .xlsx files &nbsp;·&nbsp;</span>
+  <button class="template-link" onclick="downloadTemplate()">↓ Download CSV Template</button>
+</div>
+
+<div class="main">
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title">Student Records</div>
+      <div class="card-actions">
+        <button class="btn btn-outline" onclick="loadStudents()">↻ Refresh</button>
+        <button class="btn btn-outline" onclick="exportCSV()">↓ Export CSV</button>
+      </div>
+    </div>
+    <div class="search-wrap">
+      <input type="text" id="searchIn" placeholder="Search by ID, name, grade, section, or contact…" oninput="doSearch()">
+      <select class="filter-select" id="gradeFilter" onchange="doSearch()">
+        <option value="">All Grades</option>
+        <option>Grade 7</option><option>Grade 8</option><option>Grade 9</option><option>Grade 10</option><option>Grade 11</option><option>Grade 12</option>
+      </select>
+      <select class="filter-select" id="genderFilter" onchange="doSearch()">
+        <option value="">All Genders</option><option>Male</option><option>Female</option>
+      </select>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr>
+          <th>Student ID</th><th>Name</th><th>Gender</th><th>Grade</th><th>Section</th>
+          <th>Date of Birth</th><th>Age</th><th>Guardian</th><th>Contact</th><th>Address</th><th>Actions</th>
+        </tr></thead>
+        <tbody id="tbody">
+          <tr><td colspan="11" style="text-align:center;padding:40px;color:var(--text-3)"><span class="spin spin-dark"></span> Loading records…</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="pager">
+      <button class="btn btn-outline btn-sm" onclick="prevPg()">← Prev</button>
+      <span class="pg-info" id="pgInfo">—</span>
+      <button class="btn btn-outline btn-sm" onclick="nextPg()">Next →</button>
+    </div>
+  </div>
+</div>
+
+<!-- Import Modal -->
+<div id="importOverlay" class="overlay" onclick="if(event.target===this)closeImport()">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>📥 Import Students from CSV / Excel</h3>
+      <button class="close-btn" onclick="closeImport()">✕</button>
+    </div>
+    <div class="modal-body" style="max-height:75vh;overflow-y:auto">
+      <div class="dropzone" id="dropzone" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="handleDrop(event)">
+        <input type="file" id="csvFile" accept=".csv,.xlsx,.xls" onchange="handleFileSelect(event)">
+        <div class="dz-icon">📂</div>
+        <div class="dz-title">Drop your file here or <span style="color:var(--teal)">click to browse</span></div>
+        <div class="dz-sub">Supports <span>.CSV</span>, <span>.XLSX</span>, <span>.XLS</span> files</div>
+      </div>
+      <div class="mapper-wrap" id="mapperWrap"><div class="mapper-title">Map your columns to student fields</div><div id="mapperRows"></div><div style="font-size:11.5px;color:var(--text-3);margin-top:6px">* Select "— Skip —" for columns you don't want to import</div></div>
+      <div class="preview-wrap" id="previewWrap"><table><thead><tr id="previewHead"></tr></thead><tbody id="previewBody"></tbody></table></div>
+      <div class="import-progress" id="importProgress"><div class="prog-label" id="progLabel">Importing…</div><div class="prog-bar-wrap"><div class="prog-bar" id="progBar"></div></div></div>
+      <div class="import-result" id="importResult"></div>
+      <div style="display:flex;gap:8px;margin-top:16px" id="importActions">
+        <button class="btn btn-teal" style="flex:1" id="importConfirmBtn" onclick="confirmImport()" disabled><span id="importBtnTxt">↑ Import Students</span></button>
+        <button class="btn btn-danger" onclick="closeImport()">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add/Edit Student Modal -->
+<div id="studentOverlay" class="overlay" onclick="if(event.target===this)closeStudent()">
+  <div class="modal student-modal">
+    <div class="modal-head">
+      <h3 id="studentModalTitle">Add New Student</h3>
+      <button class="close-btn" onclick="closeStudent()">✕</button>
+    </div>
+    <div class="modal-body" style="max-height:75vh;overflow-y:auto">
+      <div class="frow2">
+        <div class="form-field"><label>Student ID / LRN *</label><input type="text" id="sId" placeholder="e.g. 112345678901"></div>
+        <div class="form-field"><label>Gender *</label><select id="sGender"><option value="">Select</option><option>Male</option><option>Female</option></select></div>
+      </div>
+      <div class="form-field"><label>Full Name *</label><input type="text" id="sName" placeholder="Last Name, First Name M.I."></div>
+      <div class="frow2">
+        <div class="form-field"><label>Grade Level *</label><select id="sGrade"><option value="">Select</option><option>Grade 7</option><option>Grade 8</option><option>Grade 9</option><option>Grade 10</option><option>Grade 11</option><option>Grade 12</option></select></div>
+        <div class="form-field"><label>Section / Strand</label><input type="text" id="sSection" placeholder="e.g. STEM-A"></div>
+      </div>
+      <div class="section-divider">Personal Information</div>
+      <div class="frow2">
+        <div class="form-field"><label>Date of Birth</label><input type="date" id="sDob"></div>
+        <div class="form-field"><label>Age</label><input type="number" id="sAge" placeholder="e.g. 15" min="5" max="30"></div>
+      </div>
+      <div class="form-field"><label>Address</label><input type="text" id="sAddress" placeholder="Home address"></div>
+      <div class="section-divider">Guardian / Contact</div>
+      <div class="form-field"><label>Guardian Name</label><input type="text" id="sGuardian" placeholder="Parent or guardian full name"></div>
+      <div class="form-field"><label>Contact Number</label><input type="text" id="sContact" placeholder="e.g. 09171234567"></div>
+      <input type="hidden" id="sEditId">
+      <div style="display:flex;gap:8px;margin-top:6px">
+        <button class="btn btn-primary" style="flex:1" onclick="saveStudent()"><span id="saveStuTxt">Save Student</span></button>
+        <button class="btn btn-danger" onclick="closeStudent()">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<script src="js/api.js"></script>
+<script>
+var allData=[], filtered=[], pg=1, PER=15;
+var parsedRows=[], parsedHeaders=[], columnMap={};
+
+window.onload = function() { loadStudents(); };
+
+function loadStudents() {
+  setTbl('<tr><td colspan="11" style="text-align:center;padding:40px;color:var(--text-3)"><span class="spin spin-dark"></span> Loading…</td></tr>');
+  api('getAllStudentInfo').then(function(d) {
+    allData=d||[]; filtered=allData.slice(); pg=1; render(); updateStats();
+  }).catch(function(e) {
+    setTbl('<tr><td colspan="11" style="text-align:center;padding:40px;color:var(--red)">Error: '+x(e.message)+'</td></tr>');
+  });
+}
+
+function updateStats() {
+  document.getElementById('sTot').textContent = allData.length;
+  document.getElementById('sMale').textContent = allData.filter(function(r){return(r.gender||'').toLowerCase()==='male';}).length;
+  document.getElementById('sFem').textContent = allData.filter(function(r){return(r.gender||'').toLowerCase()==='female';}).length;
+  var secs=new Set(allData.map(function(r){return(r.section||'').trim();})); secs.delete('');
+  document.getElementById('sSec').textContent = secs.size;
+}
+
+var dbt;
+function doSearch() {
+  clearTimeout(dbt);
+  dbt=setTimeout(function(){
+    var q=document.getElementById('searchIn').value.toLowerCase();
+    var gf=document.getElementById('gradeFilter').value.toLowerCase();
+    var gend=document.getElementById('genderFilter').value.toLowerCase();
+    filtered=allData.filter(function(r){
+      var mq=!q||(r.studentid||'').toString().toLowerCase().includes(q)||(r.studentname||'').toLowerCase().includes(q)||(r.grade||'').toLowerCase().includes(q)||(r.section||'').toLowerCase().includes(q)||(r.contactnumber||'').toLowerCase().includes(q)||(r.guardianname||'').toLowerCase().includes(q);
+      var mg=!gf||(r.grade||'').toLowerCase().includes(gf);
+      var mgend=!gend||(r.gender||'').toLowerCase()===gend;
+      return mq&&mg&&mgend;
+    });
+    pg=1; render();
+  },200);
+}
+
+function render() {
+  var total=filtered.length, pages=Math.max(1,Math.ceil(total/PER));
+  if(pg>pages)pg=pages;
+  document.getElementById('pgInfo').textContent='Page '+pg+' of '+pages+' ('+total+' records)';
+  if(!total){setTbl('<tr><td colspan="11" style="text-align:center;padding:40px;color:var(--text-3)">No students found.</td></tr>');return;}
+  setTbl(filtered.slice((pg-1)*PER,pg*PER).map(function(r){
+    var name=x(r.studentname||'—'), gender=x(r.gender||'—'), isMale=gender.toLowerCase()==='male', init=(name||'?').charAt(0).toUpperCase();
+    return '<tr>'+
+      '<td><span class="mono">'+x(r.studentid||'—')+'</span></td>'+
+      '<td><div class="av-wrap"><div class="av '+(isMale?'av-m':'av-f')+'">'+init+'</div><div class="av-name">'+name+'</div></div></td>'+
+      '<td><span class="badge '+(isMale?'b-male':'b-female')+'">'+gender+'</span></td>'+
+      '<td><span class="grade-tag">'+x(r.grade||'—')+'</span></td>'+
+      '<td>'+x(r.section||'—')+'</td>'+
+      '<td style="font-size:12px;color:var(--text-2)">'+x(r.dateofbirth||'—')+'</td>'+
+      '<td style="text-align:center;font-weight:700">'+x(r.age||'—')+'</td>'+
+      '<td>'+x(r.guardianname||'—')+'</td>'+
+      '<td><span style="font-family:\'DM Mono\',monospace;font-size:11.5px">'+x(r.contactnumber||'—')+'</span></td>'+
+      '<td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--text-2)" title="'+x(r.address||'')+'">'+x(r.address||'—')+'</td>'+
+      '<td><div style="display:flex;gap:5px">'+
+        '<button class="btn btn-outline btn-xs" onclick=\'openEditStudent('+JSON.stringify(r).replace(/'/g,'&#39;')+')\'>✏️</button>'+
+        '<button class="btn btn-danger btn-xs" onclick=\'deleteStudentInfo("'+x(r.studentid||'')+'","'+x(r.studentname||'')+'")\'> ✕</button>'+
+      '</div></td></tr>';
+  }).join(''));
+}
+function setTbl(h){document.getElementById('tbody').innerHTML=h;}
+function nextPg(){if(pg<Math.ceil(filtered.length/PER)){pg++;render();}}
+function prevPg(){if(pg>1){pg--;render();}}
+
+/* ══ Import ══ */
+var SYSTEM_FIELDS=[
+  {key:'studentid',label:'Student ID / LRN',required:true},{key:'studentname',label:'Full Name',required:true},
+  {key:'gender',label:'Gender',required:true},{key:'grade',label:'Grade Level',required:false},
+  {key:'section',label:'Section / Strand',required:false},{key:'dateofbirth',label:'Date of Birth',required:false},
+  {key:'age',label:'Age',required:false},{key:'address',label:'Address',required:false},
+  {key:'guardianname',label:'Guardian Name',required:false},{key:'contactnumber',label:'Contact Number',required:false}
+];
+
+function openImport(){resetImportModal();document.getElementById('importOverlay').classList.add('open');}
+function closeImport(){document.getElementById('importOverlay').classList.remove('open');}
+function resetImportModal(){
+  parsedRows=[];parsedHeaders=[];columnMap={};
+  document.getElementById('csvFile').value='';
+  document.getElementById('mapperWrap').classList.remove('show');
+  document.getElementById('previewWrap').classList.remove('show');
+  document.getElementById('importProgress').classList.remove('show');
+  document.getElementById('importResult').className='import-result';
+  document.getElementById('importConfirmBtn').disabled=true;
+  document.getElementById('importBtnTxt').textContent='↑ Import Students';
+  document.getElementById('dropzone').classList.remove('drag');
+}
+function handleDrop(e){e.preventDefault();document.getElementById('dropzone').classList.remove('drag');var file=e.dataTransfer.files[0];if(file)processFile(file);}
+function handleFileSelect(e){var file=e.target.files[0];if(file)processFile(file);}
+function processFile(file){var n=file.name.toLowerCase();if(n.endsWith('.csv'))readCSV(file);else if(n.endsWith('.xlsx')||n.endsWith('.xls'))readExcel(file);else toast('Please upload a .csv or .xlsx file','err');}
+function readCSV(file){var r=new FileReader();r.onload=function(e){var rows=parseCSVText(e.target.result);if(rows.length<2){toast('File is empty or has no data rows','err');return;}parsedHeaders=rows[0].map(function(h){return String(h).trim();});parsedRows=rows.slice(1).filter(function(r){return r.some(function(c){return String(c).trim();});});showMapper();};r.readAsText(file);}
+function parseCSVText(text){var rows=[];text.split(/\r?\n/).forEach(function(line){if(!line.trim())return;var row=[],cur='',inQ=false;for(var i=0;i<line.length;i++){var ch=line[i];if(ch==='"'&&inQ&&line[i+1]==='"'){cur+='"';i++;}else if(ch==='"'){inQ=!inQ;}else if(ch===','&&!inQ){row.push(cur.trim());cur='';}else{cur+=ch;}}row.push(cur.trim());rows.push(row);});return rows;}
+function readExcel(file){if(typeof XLSX==='undefined'){var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=function(){doReadExcel(file);};s.onerror=function(){toast('Excel library failed to load','err');};document.head.appendChild(s);}else{doReadExcel(file);}}
+function doReadExcel(file){var r=new FileReader();r.onload=function(e){try{var wb=XLSX.read(new Uint8Array(e.target.result),{type:'array'});var ws=wb.Sheets[wb.SheetNames[0]];var data=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});if(!data||data.length<2){toast('Excel file is empty','err');return;}parsedHeaders=data[0].map(function(h){return String(h).trim();});parsedRows=data.slice(1).filter(function(r){return r.some(function(c){return String(c).trim();});});showMapper();}catch(err){toast('Could not read Excel: '+err.message,'err');}};r.readAsArrayBuffer(file);}
+function showMapper(){var wrap=document.getElementById('mapperWrap'),rows=document.getElementById('mapperRows');wrap.classList.add('show');var html='';SYSTEM_FIELDS.forEach(function(field){var autoMatch=autoDetectColumn(field.key,parsedHeaders);html+='<div class="mapper-grid"><div class="mapper-label">'+(field.required?'<span style="color:var(--red)">*</span> ':'')+field.label+'</div><div class="mapper-arrow">→</div><select class="mapper-select" data-field="'+field.key+'" onchange="updatePreview()"><option value="">— Skip —</option>'+parsedHeaders.map(function(h,i){return'<option value="'+i+'"'+(autoMatch===i?' selected':'')+'>'+x(h)+'</option>';}).join('')+'</select></div>';});rows.innerHTML=html;updatePreview();}
+function autoDetectColumn(fieldKey,headers){var variants={studentid:['studentid','student id','lrn','id'],studentname:['studentname','student name','fullname','full name','name'],gender:['gender','sex'],grade:['grade','grade level','gradelevel'],section:['section','strand','class'],dateofbirth:['dateofbirth','date of birth','dob','birthdate','birthday'],age:['age'],address:['address','home address'],guardianname:['guardianname','guardian name','guardian','parent name','parent'],contactnumber:['contactnumber','contact number','contact','phone','mobile','cellphone']};var keys=variants[fieldKey]||[fieldKey];for(var i=0;i<headers.length;i++){var h=headers[i].toLowerCase().replace(/[\s_\-]/g,'');for(var k=0;k<keys.length;k++){if(h===keys[k].replace(/[\s_\-]/g,'')||h.includes(keys[k].replace(/[\s_\-]/g,''))){return i;}}}return -1;}
+function updatePreview(){columnMap={};document.querySelectorAll('.mapper-select').forEach(function(sel){if(sel.value!=='')columnMap[sel.dataset.field]=parseInt(sel.value);});var missing=SYSTEM_FIELDS.filter(function(f){return f.required&&columnMap[f.key]===undefined;});document.getElementById('importConfirmBtn').disabled=missing.length>0;document.getElementById('importBtnTxt').textContent=missing.length>0?'↑ Map required fields first':'↑ Import '+parsedRows.length+' Students';var mapped=Object.keys(columnMap);var pw=document.getElementById('previewWrap');if(!mapped.length){pw.classList.remove('show');return;}document.getElementById('previewHead').innerHTML=mapped.map(function(k){var f=SYSTEM_FIELDS.find(function(ff){return ff.key===k;});return'<th>'+(f?f.label:k)+'</th>';}).join('');document.getElementById('previewBody').innerHTML=parsedRows.slice(0,5).map(function(row){return'<tr>'+mapped.map(function(k){return'<td>'+x(String(row[columnMap[k]]||''))+'</td>';}).join('')+'</tr>';}).join('');pw.classList.add('show');}
+function confirmImport(){if(!parsedRows.length){toast('No data to import','err');return;}var toImport=parsedRows.map(function(row){var obj={};Object.keys(columnMap).forEach(function(field){obj[field]=String(row[columnMap[field]]||'').trim();});return obj;}).filter(function(obj){return obj.studentid&&obj.studentname;});if(!toImport.length){showImportResult('err','No valid rows found.');return;}document.getElementById('importActions').style.display='none';document.getElementById('importProgress').classList.add('show');document.getElementById('importResult').className='import-result';var CHUNK=50,total=toImport.length,done=0,skipped=0,errors=[];function importChunk(start){var chunk=toImport.slice(start,start+CHUNK);if(!chunk.length){document.getElementById('progBar').style.width='100%';document.getElementById('progLabel').textContent='Done!';var msg='✅ Successfully imported <strong>'+(done-skipped)+'</strong> students.';if(skipped>0)msg+=' <strong>'+skipped+'</strong> skipped (duplicates).';showImportResult(skipped>0||errors.length>0?'warn':'ok',msg);document.getElementById('importConfirmBtn').disabled=false;document.getElementById('importBtnTxt').textContent='↑ Import More';document.getElementById('importActions').style.display='flex';loadStudents();return;}document.getElementById('progBar').style.width=Math.round((start/total)*100)+'%';document.getElementById('progLabel').textContent='Importing '+Math.min(start+CHUNK,total)+' of '+total+'…';api('importStudentsBatch',{rows:chunk}).then(function(res){done+=chunk.length;if(res.skipped)skipped+=res.skipped;importChunk(start+CHUNK);}).catch(function(e){errors.push(e.message);done+=chunk.length;importChunk(start+CHUNK);});}importChunk(0);}
+function showImportResult(type,html){var el=document.getElementById('importResult');el.className='import-result '+type;el.innerHTML=html;}
+
+/* ══ Add/Edit Student ══ */
+function openAddStudent(){document.getElementById('studentModalTitle').textContent='Add New Student';['sId','sName','sSection','sDob','sAddress','sGuardian','sContact'].forEach(function(id){document.getElementById(id).value='';});document.getElementById('sGender').value='';document.getElementById('sGrade').value='';document.getElementById('sAge').value='';document.getElementById('sEditId').value='';document.getElementById('saveStuTxt').textContent='Save Student';document.getElementById('studentOverlay').classList.add('open');}
+function openEditStudent(r){document.getElementById('studentModalTitle').textContent='Edit Student';document.getElementById('sId').value=r.studentid||'';document.getElementById('sName').value=r.studentname||'';document.getElementById('sGender').value=r.gender||'';document.getElementById('sGrade').value=r.grade||'';document.getElementById('sSection').value=r.section||'';document.getElementById('sDob').value=r.dateofbirth||'';document.getElementById('sAge').value=r.age||'';document.getElementById('sAddress').value=r.address||'';document.getElementById('sGuardian').value=r.guardianname||'';document.getElementById('sContact').value=r.contactnumber||'';document.getElementById('sEditId').value=r.studentid||'';document.getElementById('saveStuTxt').textContent='Update Student';document.getElementById('studentOverlay').classList.add('open');}
+function closeStudent(){document.getElementById('studentOverlay').classList.remove('open');}
+function saveStudent(){
+  var d={studentid:gv('sId'),studentname:gv('sName'),gender:gv('sGender'),grade:gv('sGrade'),section:gv('sSection'),dateofbirth:gv('sDob'),age:gv('sAge'),address:gv('sAddress'),guardianname:gv('sGuardian'),contactnumber:gv('sContact'),editId:gv('sEditId')};
+  if(!d.studentid||!d.studentname||!d.gender){toast('Student ID, Full Name, and Gender are required','err');return;}
+  document.getElementById('saveStuTxt').innerHTML='<span class="spin"></span>';
+  var action=d.editId?'updateStudentInfo':'addStudentInfo';
+  api(action,d).then(function(res){
+    document.getElementById('saveStuTxt').textContent=d.editId?'Update Student':'Save Student';
+    if(res.success){toast(d.editId?'Student updated!':'Student added!','ok');closeStudent();loadStudents();}
+    else toast(res.error||'Save failed','err');
+  });
+}
+function deleteStudentInfo(id,name){
+  if(!confirm('Remove "'+name+'" ('+id+') from Student Information?\n\nThis will not delete their visit history.')){return;}
+  api('deleteStudentInfo',{id:id}).then(function(res){if(res.success){toast('Student removed','ok');loadStudents();}else toast(res.error||'Failed','err');});
+}
+
+/* ══ Export CSV ══ */
+function exportCSV(){
+  if(!allData.length){toast('No data to export','err');return;}
+  var cols=['studentid','studentname','gender','grade','section','dateofbirth','age','address','guardianname','contactnumber'];
+  var headers=['Student ID','Full Name','Gender','Grade','Section','Date of Birth','Age','Address','Guardian Name','Contact Number'];
+  var rows=[headers.join(',')];
+  allData.forEach(function(r){rows.push(cols.map(function(c){return'"'+(r[c]||'')+'"';}).join(','));});
+  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv'}));a.download='StudentInformation_'+new Date().toISOString().slice(0,10)+'.csv';a.click();toast('Exported!','ok');
+}
+function downloadTemplate(){
+  var h='Student ID / LRN,Full Name,Gender,Grade Level,Section / Strand,Date of Birth,Age,Address,Guardian Name,Contact Number';
+  var s='112345678901,"Dela Cruz, Juan A.",Male,Grade 10,STEM-A,2009-05-15,15,"123 Rizal St, Manila",Maria Dela Cruz,09171234567';
+  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([h+'\n'+s],{type:'text/csv'}));a.download='StudentInfo_Template.csv';a.click();toast('Template downloaded!','ok');
+}
+
+function gv(id){return document.getElementById(id).value.trim();}
+function x(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function toast(msg,type){var t=document.getElementById('toast');t.textContent=msg;t.className='show '+(type||'');setTimeout(function(){t.className='';},3200);}
+</script>
+</body>
+</html>

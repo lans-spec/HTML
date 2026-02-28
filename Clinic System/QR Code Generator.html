@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QR Generator — Clinic System</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --primary:#2563eb;--primary-dark:#1d4ed8;--primary-light:#eff6ff;--primary-mid:#dbeafe;
+  --green:#16a34a;--green-light:#f0fdf4;--amber:#d97706;
+  --red:#dc2626;--red-light:#fef2f2;
+  --bg:#f8fafc;--surface:#ffffff;--border:#e2e8f0;--border-soft:#f1f5f9;
+  --text:#0f172a;--text-2:#475569;--text-3:#94a3b8;
+  --r:10px;--shadow:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.04);--shadow-md:0 4px 16px rgba(0,0,0,.08);
+}
+body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 24px;height:54px;position:sticky;top:0;z-index:200}
+.brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:15px;color:var(--text);text-decoration:none}
+.brand-dot{width:8px;height:8px;border-radius:50%;background:var(--primary);flex-shrink:0}
+.brand span{color:var(--primary)}
+.nav{display:flex;gap:2px}
+.navbtn{font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;font-weight:600;border:none;background:none;cursor:pointer;padding:6px 14px;border-radius:6px;color:var(--text-2);transition:all .15s;text-decoration:none;display:inline-flex;align-items:center}
+.navbtn:hover{color:var(--text);background:var(--border-soft)}
+.navbtn.active{color:var(--primary);background:var(--primary-light)}
+.page-header{background:var(--surface);border-bottom:1px solid var(--border);padding:20px 24px}
+.ph-title{font-size:1.3rem;font-weight:800;color:var(--text);letter-spacing:-.4px}
+.ph-sub{font-size:13px;color:var(--text-2);margin-top:3px}
+.layout{max-width:1240px;margin:0 auto;padding:20px 24px 60px;display:grid;grid-template-columns:380px 1fr;gap:18px;align-items:start}
+@media(max-width:900px){.layout{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow)}
+.card-head{padding:16px 18px 12px;border-bottom:1px solid var(--border-soft)}
+.card-title{font-size:14px;font-weight:700;color:var(--text)}
+.card-sub{font-size:12px;color:var(--text-3);margin-top:2px}
+.card-body{padding:18px}
+.ff{margin-bottom:12px}
+.ff label{display:block;font-size:11px;font-weight:700;color:var(--text-2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+.req{color:var(--red)}
+.ff input,.ff select{width:100%;padding:8px 11px;border:1.5px solid var(--border);border-radius:7px;font-size:13px;font-family:'Plus Jakarta Sans',sans-serif;color:var(--text);background:#fff;outline:none;transition:all .15s}
+.ff input:focus,.ff select:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(37,99,235,.08)}
+.ff input::placeholder{color:var(--text-3)}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bmi-card{background:var(--primary-light);border:1px solid var(--primary-mid);border-radius:8px;padding:12px 14px;margin:14px 0;display:flex;align-items:center;gap:14px}
+.bmi-num{font-size:2rem;font-weight:800;color:var(--primary);letter-spacing:-1.5px;line-height:1;min-width:64px}
+.bmi-cat{font-size:13px;font-weight:700;color:var(--text);margin-bottom:2px}
+.bmi-range{font-family:'DM Mono',monospace;font-size:11px;color:var(--text-3)}
+.reg-btn{width:100%;padding:11px;background:var(--primary);color:#fff;border:none;border-radius:8px;font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;font-weight:700;cursor:pointer;transition:all .18s;box-shadow:0 2px 8px rgba(37,99,235,.25)}
+.reg-btn:hover{background:var(--primary-dark);transform:translateY(-1px)}
+.reg-btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
+.qr-preview-wrap{border:2px dashed var(--border);border-radius:var(--r);padding:32px 20px;text-align:center;transition:all .2s;min-height:200px;display:flex;align-items:center;justify-content:center}
+.qr-preview-wrap.has-qr{border-style:solid;border-color:var(--primary-mid);background:var(--primary-light)}
+.qr-empty{color:var(--text-3);text-align:center}
+.qr-empty svg{opacity:.25;margin-bottom:8px}
+.qr-empty p{font-size:13px}
+#qrCard{display:none;flex-direction:column;align-items:center;gap:8px;width:100%}
+#qrCard.show{display:flex}
+.qr-white-card{background:#fff;border-radius:10px;padding:16px 18px;display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:var(--shadow-md);width:100%;max-width:240px}
+.qr-sid{font-family:'DM Mono',monospace;font-size:10.5px;font-weight:500;color:var(--primary);letter-spacing:.8px;text-transform:uppercase}
+.qr-name{font-size:14px;font-weight:800;color:var(--text);text-align:center}
+.qr-meta{font-size:11.5px;color:var(--text-2);text-align:center}
+.qr-bmi-tag{font-size:11px;font-weight:700;padding:2px 10px;border-radius:20px;margin-top:2px}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:7px 14px;border:none;border-radius:7px;font-family:'Plus Jakarta Sans',sans-serif;font-weight:600;font-size:12.5px;cursor:pointer;transition:all .15s;white-space:nowrap}
+.btn-primary{background:var(--primary);color:#fff}.btn-primary:hover{background:var(--primary-dark)}
+.btn-outline{background:#fff;color:var(--text-2);border:1.5px solid var(--border)}.btn-outline:hover{border-color:var(--primary);color:var(--primary);background:var(--primary-light)}
+.btn-danger{background:var(--red-light);color:var(--red);border:1px solid #fecaca}.btn-danger:hover{background:#fecaca}
+.btn-sm{padding:5px 10px;font-size:12px}
+.btn-xs{padding:4px 8px;font-size:11.5px;border-radius:5px}
+.stu-bar{display:flex;gap:8px;padding:12px 18px;border-bottom:1px solid var(--border-soft)}
+.stu-bar input{flex:1;padding:7px 11px;border:1.5px solid var(--border);border-radius:7px;font-size:13px;font-family:'Plus Jakarta Sans',sans-serif;color:var(--text);background:var(--bg);outline:none;transition:border-color .15s}
+.stu-bar input:focus{border-color:var(--primary);background:#fff}
+.stu-bar input::placeholder{color:var(--text-3)}
+.stu-list{padding:12px;display:flex;flex-direction:column;gap:6px;max-height:580px;overflow-y:auto}
+.stu-list::-webkit-scrollbar{width:4px}
+.stu-list::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.stu-row{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:#fff;transition:all .15s}
+.stu-row:hover{border-color:var(--primary-mid);background:var(--primary-light)}
+.stu-av{width:36px;height:36px;border-radius:50%;background:var(--primary);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#fff;flex-shrink:0}
+.stu-info{flex:1;min-width:0}
+.stu-id{font-family:'DM Mono',monospace;font-size:11px;color:var(--primary);font-weight:500;letter-spacing:.3px}
+.stu-name{font-size:13px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.stu-meta{font-size:11.5px;color:var(--text-2);margin-top:1px}
+.stu-bmi{font-size:11px;font-weight:700;padding:1px 7px;border-radius:10px;margin-top:3px;display:inline-block}
+.stu-acts{display:flex;gap:5px;flex-shrink:0}
+.list-empty{text-align:center;padding:40px 20px;color:var(--text-3);font-size:13px}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(60px);background:var(--text);color:#fff;padding:10px 20px;border-radius:30px;font-size:13px;font-weight:600;z-index:9999;opacity:0;pointer-events:none;transition:all .28s cubic-bezier(.34,1.56,.64,1);white-space:nowrap}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.ok{background:var(--green)}
+#toast.err{background:var(--red)}
+.spin{width:13px;height:13px;border-radius:50%;border:2px solid rgba(255,255,255,.25);border-top-color:#fff;animation:sp .6s linear infinite;display:inline-block;vertical-align:middle}
+@keyframes sp{to{transform:rotate(360deg)}}
+#printArea{display:none}
+@media print{body *{visibility:hidden!important}#printArea,#printArea *{visibility:visible!important}#printArea{display:flex!important;position:fixed;inset:0;align-items:center;justify-content:center;background:#fff}}
+@media(max-width:480px){.topbar,.page-header,.layout{padding-left:14px;padding-right:14px}.frow{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a href="index.html" class="brand"><div class="brand-dot"></div>Clinic<span>System</span></a>
+  <nav class="nav">
+    <a href="index.html" class="navbtn">Visits</a>
+    <a href="students.html" class="navbtn">Students</a>
+    <a href="qr.html" class="navbtn active">QR Generator</a>
+  </nav>
+</header>
+
+<div class="page-header">
+  <div class="ph-title">QR Code Generator</div>
+  <div class="ph-sub">Register students and generate QR codes for instant clinic check-in</div>
+</div>
+
+<div class="layout">
+  <div style="display:flex;flex-direction:column;gap:18px">
+    <div class="card">
+      <div class="card-head"><div class="card-title">Register New Student</div><div class="card-sub">Fields marked * are required</div></div>
+      <div class="card-body">
+        <div class="ff"><label>Student ID / LRN <span class="req">*</span></label><input type="text" id="rId" placeholder="e.g. 112345678901"></div>
+        <div class="ff"><label>Full Name <span class="req">*</span></label><input type="text" id="rName" placeholder="Last Name, First Name M.I."></div>
+        <div class="frow">
+          <div class="ff"><label>Gender <span class="req">*</span></label><select id="rGender"><option value="">Select</option><option>Male</option><option>Female</option></select></div>
+          <div class="ff"><label>Grade Level <span class="req">*</span></label><select id="rGrade"><option value="">Select</option><option>Grade 7</option><option>Grade 8</option><option>Grade 9</option><option>Grade 10</option><option>Grade 11</option><option>Grade 12</option></select></div>
+        </div>
+        <div class="ff"><label>Section / Strand</label><input type="text" id="rSection" placeholder="e.g. STEM-A or Rizal"></div>
+        <div class="frow">
+          <div class="ff"><label>Weight (kg)</label><input type="number" id="rWeight" placeholder="55" min="1" max="300" oninput="liveBMI()"></div>
+          <div class="ff"><label>Height (cm)</label><input type="number" id="rHeight" placeholder="160" min="50" max="250" oninput="liveBMI()"></div>
+        </div>
+        <div class="bmi-card">
+          <div class="bmi-num" id="bmiNum">—</div>
+          <div><div class="bmi-cat" id="bmiCat">Enter weight &amp; height</div><div class="bmi-range" id="bmiRange"></div></div>
+        </div>
+        <button class="reg-btn" id="regBtn" onclick="registerStudent()"><span id="regTxt">+ Register &amp; Generate QR</span></button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><div class="card-title">QR Code Preview</div><div class="card-sub">Register a student to generate their QR</div></div>
+      <div class="card-body">
+        <div class="qr-preview-wrap" id="qrPreviewWrap">
+          <div class="qr-empty" id="qrEmpty">
+            <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h2v2h-2zM18 14h3M14 18v3M18 18h3v3h-3z"/></svg>
+            <p>No QR generated yet</p>
+          </div>
+          <div id="qrCard">
+            <div class="qr-white-card">
+              <div id="qrCanvas"></div>
+              <div class="qr-sid" id="qSid"></div>
+              <div class="qr-name" id="qName"></div>
+              <div class="qr-meta" id="qMeta"></div>
+              <div class="qr-bmi-tag" id="qBmi"></div>
+            </div>
+          </div>
+        </div>
+        <div id="qrActions" style="display:none;margin-top:12px">
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-primary" onclick="printQR()" style="flex:1">🖨 Print QR</button>
+            <button class="btn btn-outline" onclick="downloadQR()" style="flex:1">↓ Download</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:0">
+    <div class="card-head" style="display:flex;align-items:center;justify-content:space-between">
+      <div><div class="card-title">Registered Students</div><div class="card-sub" id="stuCountLabel">Loading…</div></div>
+      <button class="btn btn-outline btn-sm" onclick="loadStudents()">↻ Refresh</button>
+    </div>
+    <div class="stu-bar">
+      <input type="text" id="stuSearch" placeholder="Search by name, ID, grade…" oninput="filterStu()">
+    </div>
+    <div class="stu-list" id="stuList"><div class="list-empty">Loading…</div></div>
+  </div>
+</div>
+
+<div id="printArea">
+  <div style="text-align:center;font-family:'Plus Jakarta Sans',sans-serif;padding:28px;background:#fff;border-radius:12px;display:inline-block;border:1.5px solid #e2e8f0">
+    <div style="font-size:10px;font-weight:700;color:#2563eb;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:3px" id="pSid"></div>
+    <div style="font-size:17px;font-weight:800;color:#0f172a;margin-bottom:2px" id="pName"></div>
+    <div style="font-size:12px;color:#475569;margin-bottom:12px" id="pMeta"></div>
+    <div id="printQRCanvas"></div>
+    <div style="margin-top:10px;font-size:10px;color:#94a3b8;letter-spacing:.5px;text-transform:uppercase">Scan to log clinic visit</div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script src="js/api.js"></script>
+<script>
+var allStudents=[], filtStudents=[], currentQRData=null, currentStu=null, qrLibReady=false;
+
+window.onload = function() { loadStudents(); };
+
+function loadQRLib(cb) {
+  if (qrLibReady) { cb(); return; }
+  var s = document.createElement('script');
+  s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+  s.onload = function() { qrLibReady=true; cb(); };
+  s.onerror = function() {
+    var s2=document.createElement('script'); s2.src='https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js';
+    s2.onload=function(){qrLibReady=true;cb();}; s2.onerror=function(){toast('QR library failed to load','err');};
+    document.head.appendChild(s2);
+  };
+  document.head.appendChild(s);
+}
+
+function liveBMI() {
+  var w=parseFloat(document.getElementById('rWeight').value),hcm=parseFloat(document.getElementById('rHeight').value),h=hcm/100;
+  var bn=document.getElementById('bmiNum'),bc=document.getElementById('bmiCat'),br=document.getElementById('bmiRange');
+  if(!w||!hcm||h<=0){bn.textContent='—';bn.style.color='var(--primary)';bc.textContent='Enter weight & height';bc.style.color='var(--text-2)';br.textContent='';return;}
+  var bmi=(w/(h*h)).toFixed(1),cat=getBMICat(bmi);
+  bn.textContent=bmi;bn.style.color=cat.color;bc.textContent=cat.label;bc.style.color=cat.color;br.textContent=cat.range;
+}
+
+function getBMICat(b) {
+  var n=parseFloat(b);
+  if(n<18.5)return{label:'Underweight',range:'< 18.5',color:'#2563eb'};
+  if(n<25)return{label:'Normal Weight',range:'18.5 – 24.9',color:'#16a34a'};
+  if(n<30)return{label:'Overweight',range:'25.0 – 29.9',color:'#d97706'};
+  return{label:'Obese',range:'≥ 30.0',color:'#dc2626'};
+}
+
+function registerStudent() {
+  var data={studentid:gv('rId'),studentname:gv('rName'),studentgender:gv('rGender'),grade:gv('rGrade'),section:gv('rSection'),weight:gv('rWeight'),height:gv('rHeight')};
+  if(!data.studentid||!data.studentname||!data.studentgender||!data.grade){toast('Fill all required fields (marked *)','err');return;}
+  setRegLoading(true);
+  api('addStudent', data).then(function(res) {
+    setRegLoading(false);
+    if(res.success){ toast('Student registered!','ok'); loadQRLib(function(){showQR(res.qrdata,data,res.bmi);}); clearForm(); loadStudents(); }
+    else toast(res.error||'Registration failed','err');
+  });
+}
+
+function setRegLoading(on) {
+  document.getElementById('regBtn').disabled=on;
+  document.getElementById('regTxt').innerHTML=on?'<span class="spin"></span> Registering…':'+ Register &amp; Generate QR';
+}
+
+function clearForm() {
+  ['rId','rName','rWeight','rHeight','rSection'].forEach(function(id){document.getElementById(id).value='';});
+  document.getElementById('rGender').value=''; document.getElementById('rGrade').value='';
+  document.getElementById('bmiNum').textContent='—'; document.getElementById('bmiNum').style.color='var(--primary)';
+  document.getElementById('bmiCat').textContent='Enter weight & height'; document.getElementById('bmiCat').style.color='var(--text-2)';
+  document.getElementById('bmiRange').textContent='';
+}
+
+function showQR(qrData,stu,bmi) {
+  if(!qrData||typeof QRCode==='undefined'){toast('QR library not ready','err');return;}
+  currentQRData=qrData; currentStu=Object.assign({},stu,{bmi:bmi});
+  document.getElementById('qrCanvas').innerHTML='';
+  try{new QRCode(document.getElementById('qrCanvas'),{text:qrData,width:180,height:180,colorDark:'#0f172a',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.H});}
+  catch(e){toast('QR generation error','err');return;}
+  document.getElementById('qSid').textContent=stu.studentid||'';
+  document.getElementById('qName').textContent=stu.studentname||'';
+  document.getElementById('qMeta').textContent=[stu.studentgender,stu.grade,stu.section].filter(Boolean).join(' · ');
+  var bmiEl=document.getElementById('qBmi');
+  if(bmi){var cat=getBMICat(bmi);bmiEl.textContent='BMI '+bmi+' · '+cat.label;bmiEl.style.background=cat.color+'18';bmiEl.style.color=cat.color;}
+  else bmiEl.textContent='';
+  document.getElementById('qrEmpty').style.display='none';
+  document.getElementById('qrCard').classList.add('show');
+  document.getElementById('qrPreviewWrap').classList.add('has-qr');
+  document.getElementById('qrActions').style.display='block';
+}
+
+function loadStudents() {
+  document.getElementById('stuList').innerHTML='<div class="list-empty">Loading…</div>';
+  document.getElementById('stuCountLabel').textContent='Loading…';
+  api('getAllStudents').then(function(data) {
+    allStudents=data||[]; filtStudents=allStudents.slice();
+    document.getElementById('stuCountLabel').textContent=allStudents.length+' student'+(allStudents.length!==1?'s':'')+' registered';
+    renderStudents();
+  }).catch(function(e){document.getElementById('stuList').innerHTML='<div class="list-empty" style="color:var(--red)">Failed to load: '+x(e.message)+'</div>';});
+}
+
+function filterStu() {
+  var q=document.getElementById('stuSearch').value.toLowerCase();
+  filtStudents=q?allStudents.filter(function(s){return(s.studentid||'').toString().toLowerCase().includes(q)||(s.studentname||'').toLowerCase().includes(q)||(s.grade||'').toLowerCase().includes(q)||(s.section||'').toLowerCase().includes(q);}):allStudents.slice();
+  renderStudents();
+}
+
+function renderStudents() {
+  var list=document.getElementById('stuList');
+  if(!filtStudents.length){list.innerHTML='<div class="list-empty">No students found.</div>';return;}
+  list.innerHTML=filtStudents.map(function(s){
+    var bmiHtml='';
+    if(s.bmi){var c=getBMICat(s.bmi);bmiHtml='<span class="stu-bmi" style="background:'+c.color+'18;color:'+c.color+'">BMI '+s.bmi+' · '+c.label+'</span>';}
+    return '<div class="stu-row">'+
+      '<div class="stu-av">'+x(s.studentname||'?').charAt(0)+'</div>'+
+      '<div class="stu-info"><div class="stu-id">'+x(s.studentid)+'</div><div class="stu-name">'+x(s.studentname)+'</div>'+
+      '<div class="stu-meta">'+(s.studentgender||'')+(s.grade?' · '+x(s.grade):'')+(s.section?' · '+x(s.section):'')+(s.weight?' · '+s.weight+'kg':'')+'</div>'+bmiHtml+'</div>'+
+      '<div class="stu-acts">'+
+      '<button class="btn btn-outline btn-xs" onclick="event.stopPropagation();viewStudentQR(\''+x(s.studentid)+'\')">QR</button>'+
+      '<button class="btn btn-danger btn-xs" onclick="event.stopPropagation();confirmDelete(\''+x(s.studentid)+'\',\''+x(s.studentname)+'\')">✕</button>'+
+      '</div></div>';
+  }).join('');
+}
+
+function viewStudentQR(sid) {
+  var s=allStudents.filter(function(st){return String(st.studentid)===String(sid);})[0];
+  if(!s){toast('Student not found','err');return;}
+  loadQRLib(function(){showQR(s.qrdata,{studentid:s.studentid,studentname:s.studentname,studentgender:s.studentgender,grade:s.grade,section:s.section},s.bmi);});
+  document.getElementById('qrPreviewWrap').scrollIntoView({behavior:'smooth',block:'center'});
+}
+
+function confirmDelete(sid,name) {
+  if(!confirm('Remove "'+name+'" ('+sid+') from the registry?\n\nVisit history will be kept.')){return;}
+  api('deleteStudent', { id: sid }).then(function(res){
+    if(res.success){toast('Student removed','ok');loadStudents();}else toast(res.error||'Failed','err');
+  });
+}
+
+function printQR() {
+  if(!currentStu||!currentQRData){toast('No QR to print','err');return;}
+  document.getElementById('pSid').textContent=currentStu.studentid||'';
+  document.getElementById('pName').textContent=currentStu.studentname||'';
+  document.getElementById('pMeta').textContent=[currentStu.studentgender,currentStu.grade,currentStu.section].filter(Boolean).join(' · ');
+  var pc=document.getElementById('printQRCanvas');pc.innerHTML='';
+  new QRCode(pc,{text:currentQRData,width:200,height:200,colorDark:'#0f172a',colorLight:'#fff',correctLevel:QRCode.CorrectLevel.H});
+  document.getElementById('printArea').style.display='flex';
+  setTimeout(function(){window.print();document.getElementById('printArea').style.display='none';},500);
+}
+
+function downloadQR() {
+  if(!currentStu){toast('No QR to download','err');return;}
+  var el=document.querySelector('#qrCanvas img')||document.querySelector('#qrCanvas canvas');
+  if(!el){toast('QR not generated yet','err');return;}
+  var a=document.createElement('a');
+  a.href=el.tagName==='CANVAS'?el.toDataURL('image/png'):el.src;
+  a.download='QR_'+currentStu.studentid+'_'+(currentStu.studentname||'').replace(/\s+/g,'_')+'.png';
+  a.click(); toast('QR downloaded!','ok');
+}
+
+function gv(id){return document.getElementById(id).value.trim();}
+function x(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function toast(msg,type){var t=document.getElementById('toast');t.textContent=msg;t.className='show '+(type||'');setTimeout(function(){t.className='';},3200);}
+</script>
+</body>
+</html>
